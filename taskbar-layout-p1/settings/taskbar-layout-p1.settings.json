@@ -253,7 +253,7 @@
   "controlStyles[55].styles[4]": "RadiusX=0.5",
   "controlStyles[55].styles[5]": "RadiusY=0.5",
   "controlStyles[55].styles[6]": "Fill:=<LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"0,1\"><GradientStop Color=\"#00FFFFFF\" Offset=\"0.0\"/><GradientStop Color=\"#30FFFFFF\" Offset=\"0.22\"/><GradientStop Color=\"#1CFFFFFF\" Offset=\"0.52\"/><GradientStop Color=\"#26FFFFFF\" Offset=\"0.80\"/><GradientStop Color=\"#00FFFFFF\" Offset=\"1.0\"/></LinearGradientBrush>",
-  "controlStyles[54].styles[1]": "Opacity={{InactiveStackW<1?0:1}}",
+  "controlStyles[54].styles[1]": "Opacity=0",
   "controlStyles[55].styles[7]": "Opacity=1",
   "styleConstants[21]": "StrokeShift=$AppShift+max(1,min(5,1+MainStackW/8))+14-InactiveStackW*30/76-min(1,MainStackW/32)*9-1-25.333*(InactiveStackW<1?1:0)",
   "controlStyles[56].target": "Rectangle#BackgroundStroke",

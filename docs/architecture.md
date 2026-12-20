@@ -45,7 +45,7 @@ cond = (InactiveStackW < 1 ? 1 : 0)
 
 最终设置中不再存在 `DockContainerWidth<2000` 谓词。
 
-### 1.5 副屏（150% 缩放）v103 紧凑布局
+### 1.5 副屏（150% 缩放）v103 紧凑布局与 v104 单分隔线修复
 
 历史版本（v84）仅外框居中；因分隔线（实际可见的是 `Rectangle#BackgroundStroke`）被错误多移，造成「时钟→分隔线约80px、分隔线→Start≈6px」。v103 的紧凑计算：
 
@@ -56,9 +56,9 @@ cond = (InactiveStackW < 1 ? 1 : 0)
 | 背景右 margin | 上游式 −12 | 与左 margin 等值 |
 | StrokeShift | 上游式 | 上游式 −25.333 DIP |
 
-副屏还会隐藏多余的 `Taskbar.Gripper#GripperControl`（`Opacity={{InactiveStackW<1?0:1}}`），只保留 `BackgroundStroke` 一条分隔线。主屏 Gripper 保持 `Opacity=1`，外观不变。
+**v104 修复**：v103 使用条件透明度时，主屏上 `Taskbar.Gripper#GripperControl` 也可见，与 `BackgroundStroke` 形成相距约 4px 的双线（实测 x=1194 与 x=1198–1199）。最终把 `controlStyles[54].styles[1]` 固定为 `Opacity=0`，主副屏都只保留 `BackgroundStroke` 一条分隔线：主屏中心 x≈1194（原来主屏视觉位置），副屏中心 x≈1248。
 
-最终实测（副屏 2560×1440 / 150%）：胶囊约 x=1106–1453（348px，中心1280）；时钟文字 x=1121–1225；分隔线中心 x≈1248；Start 图标 x=1270–1304；后续运行图标约 66px 中心距；外框左右约 15px，内部空隙约 21/20px。胶囊宽度随运行图标数量按 44 DIP/项增减，公式保持居中。
+最终实测（v104，副屏 2560×1440 / 150%）：胶囊约 x=1106–1453（348px，中心1280）；时钟文字 x=1121–1225；分隔线中心 x≈1248；Start 图标 x=1270–1304；后续运行图标约 66px 中心距；外框左右约 15px，内部空隙约 21/20px。胶囊宽度随运行图标数量按 44 DIP/项增减，公式保持居中。
 
 ### 1.6 关键装饰规则
 

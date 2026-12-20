@@ -16,7 +16,7 @@ Windows 11 任务栏定制项目合集：一套围绕 Windhawk 的「单胶囊 D
 
 | 目录 | Windhawk MOD | 版本 | 说明 |
 | --- | --- | --- | --- |
-| [taskbar-layout-p1](taskbar-layout-p1/README.md) | Taskbar Layout P1 | 0.1.0（配置 v103） | 基于 m417z Taskbar Styler 的增强分支：单胶囊 Dock、动态麦克风区、勿扰模式、副屏紧凑布局、分隔线、悬停胶囊与任务栏布局动画 |
+| [taskbar-layout-p1](taskbar-layout-p1/README.md) | Taskbar Layout P1 | 0.1.0（配置 v104） | 基于 m417z Taskbar Styler 的增强分支：单胶囊 Dock、动态麦克风区、勿扰模式、副屏紧凑布局、分隔线、悬停胶囊与任务栏布局动画 |
 | [taskbar-flyout-anchor-p1](taskbar-flyout-anchor-p1/README.md) | Taskbar Flyout Anchor P1 | 0.2.14 | 让通知/日历、快捷设置、输入法面板跟随各自任务栏按钮，并为通知面板提供滑入/滑出动画；支持主屏与 150% 缩放副屏 |
 | [taskbar-styler-lite](taskbar-styler-lite/README.md) | Taskbar Styler Lite | 1.0.0 | 独立、从零实现的 CSS 风格任务栏样式 MOD，内置 5 套主题，并附完整开发文档 |
 
@@ -88,7 +88,7 @@ pwsh .\taskbar-flyout-anchor-p1\build-helper.ps1 -Deploy
 
 - [docs/installation.md](docs/installation.md)：安装、导入配置、验证、卸载与回退
 - [docs/architecture.md](docs/architecture.md)：布局公式、动态变量、主副屏识别、浮层定位与动画的实现说明
-- [docs/CHANGELOG.md](docs/CHANGELOG.md)：主要迭代记录（布局 v49→v103、Flyout 0.1.4→0.2.14）
+- [docs/CHANGELOG.md](docs/CHANGELOG.md)：主要迭代记录（布局 v49→v104、Flyout 0.1.4→0.2.14）
 - [NOTICE.md](NOTICE.md)：第三方项目与致谢
 - [taskbar-layout-p1/README.md](taskbar-layout-p1/README.md)、[taskbar-flyout-anchor-p1/README.md](taskbar-flyout-anchor-p1/README.md)、[taskbar-styler-lite/README.md](taskbar-styler-lite/README.md)
 

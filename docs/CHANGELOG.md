@@ -2,11 +2,12 @@
 
 ## 2026-12-20 — 容器整理与最终版
 
-### Taskbar Layout P1 — settings v103 / source 0.1.0
+### Taskbar Layout P1 — settings v104 / source 0.1.0
 
+- **v104 双分隔线修复**：v103 在 `controlStyles[54].styles[1]` 使用动态 `Opacity`，主屏上 Gripper 与 BackgroundStroke 同时可见（x≈1194 与 1198–1199）。v104 将 Gripper 全局 `Opacity=0`，两屏只保留 BackgroundStroke 单线；主屏中心仍 x≈1194、副屏中心 x≈1248，其它布局不变。
 - 保持单胶囊 Dock、动态麦克风布局、DND 时钟悬停(Width81, Margin9)、显示桌面常显线+悬停、运行点、玻璃 hover。
 - 修正副屏：用 `InactiveStackW<1` 结构条件替代 `DockContainerWidth<2000` 宽度阈值；删除全部宽度阈值判断。
-- 副屏采用 150% 缩放的紧凑布局：胶囊由 396→348px（两个运行图标时），时钟/图标组向内收，分隔线居中（两侧约21/20px），隐藏重复 Gripper；随任务按钮数量自动收放。
+- 副屏采用 150% 缩放的紧凑布局：胶囊由 396→348px（两个运行图标时），时钟/图标组向内收，分隔线居中（两侧约21/20px）；随任务按钮数量自动收放。
 - 微软拼音「拼」字垂直对齐 1px（仅 `LanguageInnerTextBlock`，不影响中/英与豆包图标）。
 - 保持主屏坐标与外观不变；本轮测试期间未重启 Explorer。
 

@@ -4,7 +4,7 @@ Windows 11 「单胶囊 Dock」任务栏布局实验分支，基于 [m417z 的 W
 
 - MOD ID：`taskbar-layout-p1`（从本地 `.wh.cpp` 安装后 Windhawk 通常显示为 `local@taskbar-layout-p1`）
 - MOD 版本：`0.1.0`
-- 配套设置快照：`settings/taskbar-layout-p1.settings.json`（v103，308 个 key，针对本机最终状态）
+- 配套设置快照：`settings/taskbar-layout-p1.settings.json`（v104，308 个 key，针对本机最终状态）
 
 ## 文件
 
@@ -15,12 +15,12 @@ Windows 11 「单胶囊 Dock」任务栏布局实验分支，基于 [m417z 的 W
 
 ## 功能
 
-最终配置（v103）实现：
+最终配置（v104）实现：
 
 - **One-capsule Dock**：时间、输入法、网络/音量/电池、开始按钮、应用图标与托盘合并进一个居中玻璃胶囊；原生背景、启动/任务区域均保留可点击性。
 - **动态麦克风槽位**：`MainStackW` / `InactiveStackW` / `ControlCenterW` 等由每块任务栏自身元素捕获，`styleConstants` 算出 `StageLeft`、`AppShift`、`ClockShift`、`StatusShift`、`InputShift`、`ControlShift`、`MainShift`、`DividerShift`、`StrokeShift`，麦克风出现/消失时胶囊和相邻组自动让位。
 - **勿扰模式适配**：DND on 时额外新增的 32px 通知按钮使内容右扩；`ClockW>100` 条件下输入法与状态组右移 4 DIP，时钟悬停胶囊固定在时钟文本区（Width 81、Left margin 9、文字两侧约 5/6 px），不再压住 DND 图标。
-- **紧凑副屏布局**：不按分辨率猜主副屏，而是用该任务栏实际捕获的 `InactiveStackW<1` 区分精简副屏栏。副屏额外：`StageLeft +25 DIP`、`AppShift -7 DIP`、背景右 margin 等量展开、`StrokeShift -25.333 DIP`；同时隐藏副屏上的重复 Gripper。胶囊随运行图标数量自动收放并保持屏幕居中。
+- **紧凑副屏布局**：不按分辨率猜主副屏，而是用该任务栏实际捕获的 `InactiveStackW<1` 区分精简副屏栏。副屏额外：`StageLeft +25 DIP`、`AppShift -7 DIP`、背景右 margin 等量展开、`StrokeShift -25.333 DIP`；最终把 `Taskbar.Gripper#GripperControl` 的 `Opacity` 设为 0，只保留 `BackgroundStroke` 一条分隔线（修复 v103 主屏出现的一条多余分隔线）。胶囊随运行图标数量自动收放并保持屏幕居中。
 - **显示桌面**：`ShowDesktopStack` 收进胶囊内（RenderTransform X=-17）；`ShowDesktopPipe` 常显白色 55% 线，并在真实 PointerOver / Pressed 时变纯白/更亮。
 - **运行中/MRU 指示点**：小圆点 3px、下移 2px、半透明白色。
 - **悬停玻璃胶囊**：时钟/控制中心 30px 高、圆角 10、冰蓝透明背景及状态描边；图标 hover 统一 24px 高、圆角 7。
