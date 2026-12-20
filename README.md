@@ -16,7 +16,7 @@ Windows 11 任务栏定制项目合集：一套围绕 Windhawk 的「单胶囊 D
 
 | 目录 | Windhawk MOD | 版本 | 说明 |
 | --- | --- | --- | --- |
-| [taskbar-layout-p1](taskbar-layout-p1/README.md) | Taskbar Layout P1 | 0.1.0（配置 v105） | 基于 m417z Taskbar Styler 的增强分支：单胶囊 Dock、动态麦克风区、勿扰模式、副屏紧凑布局、分隔线、悬停胶囊与任务栏布局动画 |
+| [taskbar-layout-p1](taskbar-layout-p1/README.md) | Taskbar Layout P1 | 0.1.0（配置 v109） | 基于 m417z Taskbar Styler 的增强分支：单胶囊 Dock、动态麦克风区、勿扰模式、副屏紧凑布局、分隔线、悬停胶囊与任务栏布局动画 |
 | [taskbar-flyout-anchor-p1](taskbar-flyout-anchor-p1/README.md) | Taskbar Flyout Anchor P1 | 0.2.14 | 让通知/日历、快捷设置、输入法面板跟随各自任务栏按钮，并为通知面板提供滑入/滑出动画；支持主屏与 150% 缩放副屏 |
 | [taskbar-styler-lite](taskbar-styler-lite/README.md) | Taskbar Styler Lite | 1.0.0 | 独立、从零实现的 CSS 风格任务栏样式 MOD，内置 5 套主题，并附完整开发文档 |
 
@@ -31,7 +31,7 @@ Windows 11 任务栏定制项目合集：一套围绕 Windhawk 的「单胶囊 D
 - 勿扰（DND）按钮出现时自动把右侧组右移 4 DIP，并重新居中时钟悬停胶囊
 - 主屏/副屏不再按分辨率阈值识别：按任务栏实际拥有的输入法状态组（`InactiveStackW`）区分完整任务栏与精简任务栏
 - 副屏采用 150% 缩放适配后的紧凑布局：36px 图标、时钟与分隔线/开始按钮对称排布，随运行应用数量自动收放并保持居中
-- 常显「显示桌面」竖线并提供真实 PointerOver / Pressed 反馈；显示桌面按钮收进胶囊，常显竖线高16px与相邻托盘图标等高
+- 常显「显示桌面」竖线并提供真实 PointerOver / Pressed 反馈；显示桌面按钮收进胶囊，常显竖线高16px与相邻托盘图标等高、线宽约2px
 - 微软拼音「拼」字垂直光学对齐 1px
 - 通过 Windows Composition 实现任务栏布局变化的 260ms 居中过渡（`p1Motion=1`）
 - 将时钟、控制中心、输入法组等实时锚点导出给 Flyout Anchor P1
@@ -88,7 +88,7 @@ pwsh .\taskbar-flyout-anchor-p1\build-helper.ps1 -Deploy
 
 - [docs/installation.md](docs/installation.md)：安装、导入配置、验证、卸载与回退
 - [docs/architecture.md](docs/architecture.md)：布局公式、动态变量、主副屏识别、浮层定位与动画的实现说明
-- [docs/CHANGELOG.md](docs/CHANGELOG.md)：主要迭代记录（布局 v49→v105、Flyout 0.1.4→0.2.14）
+- [docs/CHANGELOG.md](docs/CHANGELOG.md)：主要迭代记录（布局 v49→v109、Flyout 0.1.4→0.2.14）
 - [NOTICE.md](NOTICE.md)：第三方项目与致谢
 - [taskbar-layout-p1/README.md](taskbar-layout-p1/README.md)、[taskbar-flyout-anchor-p1/README.md](taskbar-flyout-anchor-p1/README.md)、[taskbar-styler-lite/README.md](taskbar-styler-lite/README.md)
 
