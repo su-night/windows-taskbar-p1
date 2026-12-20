@@ -1,0 +1,65 @@
+{
+  "id": "winxp",
+  "name": "Windows XP",
+  "styleConstants": [
+    "xpBlue=<LinearGradientBrush StartPoint=\"0.5,0\" EndPoint=\"0.5,1\"><GradientStop Color=\"#3168D5\" Offset=\"0.0\"/><GradientStop Color=\"#4993E6\" Offset=\"0.08\"/><GradientStop Color=\"#245DD7\" Offset=\"0.18\"/><GradientStop Color=\"#2561DE\" Offset=\"0.9\"/><GradientStop Color=\"#1941A5\" Offset=\"1.0\"/></LinearGradientBrush>",
+    "xpGreen=<LinearGradientBrush StartPoint=\"0.5,0\" EndPoint=\"0.5,1\"><GradientStop Color=\"#2D6B2D\" Offset=\"0.0\"/><GradientStop Color=\"#7ED57E\" Offset=\"0.08\"/><GradientStop Color=\"#3DB43D\" Offset=\"0.35\"/><GradientStop Color=\"#2A752E\" Offset=\"0.85\"/><GradientStop Color=\"#144818\" Offset=\"1.0\"/></LinearGradientBrush>"
+  ],
+  "resourceVariables": [],
+  "targets": [
+    {
+      "target": "Taskbar.TaskbarBackground#HoverFlyoutBackgroundControl > Grid > Rectangle#BackgroundFill",
+      "styles": [
+        "Fill:=$xpBlue"
+      ]
+    },
+    {
+      "target": "Rectangle#BackgroundStroke",
+      "styles": [
+        "Fill:=$xpBlue",
+        "VerticalAlignment=Stretch",
+        "Height=Auto"
+      ]
+    },
+    {
+      "target": "Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=StartButton] > Taskbar.TaskListButtonPanel",
+      "styles": [
+        "Padding=0",
+        "Width=60",
+        "CornerRadius=9",
+        "Background:=$xpGreen",
+        "BorderThickness=0,0,2,0"
+      ]
+    },
+    {
+      "target": "Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=StartButton] > Taskbar.TaskListButtonPanel > Grid > Border#BackgroundElement, Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=StartButton] > Taskbar.TaskListButtonPanel > Border#BackgroundElement",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    },
+    {
+      "target": "TextBlock#TimeInnerTextBlock",
+      "styles": [
+        "Foreground=White"
+      ]
+    },
+    {
+      "target": "TextBlock#DateInnerTextBlock",
+      "styles": [
+        "Foreground=White"
+      ]
+    },
+    {
+      "target": "Grid#IconPanel > TextBlock#LabelControl, Taskbar.TaskListLabeledButtonPanel > TextBlock#LabelControl",
+      "styles": [
+        "Foreground=White"
+      ]
+    },
+    {
+      "target": "Rectangle#RunningIndicator",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    }
+  ]
+}

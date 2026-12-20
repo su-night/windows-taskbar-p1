@@ -1,0 +1,117 @@
+{
+  "id": "macos-dock",
+  "name": "macOS 27 Dock",
+  "styleConstants": [
+    "tileFill=#1FFFFFFF",
+    "tileBorder=#33FFFFFF",
+    "dotFill=#F2FFFFFF"
+  ],
+  "resourceVariables": [],
+  "targets": [
+    {
+      "target": "Taskbar.TaskbarFrame",
+      "styles": [
+        "HorizontalAlignment=Center"
+      ]
+    },
+    {
+      "target": "Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground",
+      "styles": [
+        "Margin=-22,0,-22,0"
+      ]
+    },
+    {
+      "target": "Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground > Grid > Rectangle#BackgroundFill",
+      "styles": [
+        "Fill:=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#33101018\" TintOpacity=\"0.35\" TintLuminosityOpacity=\"0.5\" FallbackColor=\"#B31A1A22\" />",
+        "RadiusX=20",
+        "RadiusY=20",
+        "Margin=0,2,0,2",
+        "Stroke:=<SolidColorBrush Color=\"#33FFFFFF\" />",
+        "StrokeThickness=1"
+      ]
+    },
+    {
+      "target": "Rectangle#BackgroundStroke",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    },
+    {
+      "target": "Grid#IconPanel > Windows.UI.Xaml.Controls.Image#Icon, Taskbar.TaskListLabeledButtonPanel#IconPanel > Windows.UI.Xaml.Controls.Image#Icon",
+      "styles": [
+        "Width=30",
+        "Height=30"
+      ]
+    },
+    {
+      "target": "Taskbar.ExperienceToggleButton#LaunchListButton > Taskbar.TaskListButtonPanel > Grid > Microsoft.UI.Xaml.Controls.AnimatedVisualPlayer#Icon, Taskbar.ExperienceToggleButton#LaunchListButton > Taskbar.TaskListButtonPanel > Microsoft.UI.Xaml.Controls.AnimatedVisualPlayer#Icon",
+      "styles": [
+        "Width=30",
+        "Height=30"
+      ]
+    },
+    {
+      "target": "Taskbar.TaskListButtonPanel > Border#BackgroundElement, Taskbar.TaskListButtonPanel > Grid > Border#BackgroundElement",
+      "styles": [
+        "Background=$tileFill",
+        "BorderBrush=$tileBorder",
+        "BorderThickness=1",
+        "CornerRadius=12",
+        "Margin=2",
+        "Width=38",
+        "Height=38"
+      ]
+    },
+    {
+      "target": "Rectangle#RunningIndicator",
+      "styles": [
+        "Height=4",
+        "Width=4",
+        "RadiusX=2",
+        "RadiusY=2",
+        "Fill=$dotFill",
+        "VerticalAlignment=Bottom",
+        "Margin=0,0,0,2"
+      ]
+    },
+    {
+      "target": "Taskbar.SearchBoxButton, SearchUx.SearchUI.SearchBoxButton, SearchUx.SearchUI.SearchIconButton",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    },
+    {
+      "target": "Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.Name=Task View]",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    },
+    {
+      "target": "Taskbar.AugmentedEntryPointButton#AugmentedEntryPointButton",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    },
+    {
+      "target": "SystemTray.OmniButton#NotificationCenterButton",
+      "styles": [
+        "Background=#A6202028",
+        "CornerRadius=14",
+        "Margin=0,4,8,4"
+      ]
+    },
+    {
+      "target": "TextBlock#TimeInnerTextBlock, TextBlock#DateInnerTextBlock",
+      "styles": [
+        "Foreground=#E6FFFFFF"
+      ]
+    },
+    {
+      "target": "SystemTray.Stack#ShowDesktopStack",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    }
+  ]
+}

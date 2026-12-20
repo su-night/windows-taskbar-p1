@@ -1,0 +1,35 @@
+{
+  "id": "translucent",
+  "name": "半透明",
+  "styleConstants": [
+    "taskbarFill=#33000000",
+    "hoverFill=#66000000"
+  ],
+  "resourceVariables": [],
+  "targets": [
+    {
+      "target": "Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground > Grid > Rectangle#BackgroundFill",
+      "styles": [
+        "Fill=$taskbarFill"
+      ]
+    },
+    {
+      "target": "Taskbar.TaskbarBackground#HoverFlyoutBackgroundControl > Grid > Rectangle#BackgroundFill",
+      "styles": [
+        "Fill=$hoverFill"
+      ]
+    },
+    {
+      "target": "Rectangle#BackgroundStroke",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    },
+    {
+      "target": "Taskbar.TaskbarFrame > Grid#RootGrid",
+      "styles": [
+        "Background=Transparent"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "dock",
+  "name": "Dock 风格",
+  "styleConstants": [
+    "dockBackground=#CC1E1E1E",
+    "trayBackground=#CC1E1E1E"
+  ],
+  "resourceVariables": [],
+  "targets": [
+    {
+      "target": "Taskbar.TaskbarFrame",
+      "styles": [
+        "HorizontalAlignment=Center",
+        "Margin=250,0,250,0"
+      ]
+    },
+    {
+      "target": "Taskbar.TaskbarFrame > Grid#RootGrid",
+      "styles": [
+        "Background=$dockBackground",
+        "Padding=6,0,6,0",
+        "CornerRadius=8,8,0,0"
+      ]
+    },
+    {
+      "target": "Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground > Grid > Rectangle#BackgroundFill",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    },
+    {
+      "target": "Rectangle#BackgroundStroke",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    },
+    {
+      "target": "StackPanel#SystemTrayFrameGrid, Grid#SystemTrayFrameGrid",
+      "styles": [
+        "Background=$trayBackground",
+        "Margin=-4,-8,-4,-8",
+        "CornerRadius=10"
+      ]
+    },
+    {
+      "target": "Taskbar.AugmentedEntryPointButton#AugmentedEntryPointButton > Taskbar.TaskListButtonPanel#ExperienceToggleButtonRootPanel",
+      "styles": [
+        "Margin=0"
+      ]
+    },
+    {
+      "target": "SystemTray.Stack#ShowDesktopStack",
+      "styles": [
+        "Margin=0,-4,-12,-4"
+      ]
+    }
+  ]
+}

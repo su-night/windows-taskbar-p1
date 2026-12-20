@@ -1,0 +1,52 @@
+{
+  "id": "clean",
+  "name": "简洁",
+  "styleConstants": [
+    "flatFill=#F0202020"
+  ],
+  "resourceVariables": [],
+  "targets": [
+    {
+      "target": "Taskbar.SearchBoxButton, SearchUx.SearchUI.SearchBoxButton, SearchUx.SearchUI.SearchIconButton",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    },
+    {
+      "target": "Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.Name=Task View]",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    },
+    {
+      "target": "Taskbar.AugmentedEntryPointButton#AugmentedEntryPointButton",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    },
+    {
+      "target": "Taskbar.TaskListButton#TaskListButton[AutomationProperties.Name=Copilot]",
+      "styles": [
+        "Visibility=Collapsed"
+      ]
+    },
+    {
+      "target": "Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground > Grid > Rectangle#BackgroundFill",
+      "styles": [
+        "Fill=$flatFill"
+      ]
+    },
+    {
+      "target": "Rectangle#RunningIndicator",
+      "styles": [
+        "Fill=Transparent"
+      ]
+    },
+    {
+      "target": "Taskbar.TaskListButtonPanel",
+      "styles": [
+        "Margin=-3,0,0,0"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+__pycache__/
+.vs/
+.vscode/
+*.user
+/taskbar-layout-p1/*.dll
+/taskbar-flyout-anchor-p1/*.pdb
+/taskbar-flyout-anchor-p1/bin/*.pdb

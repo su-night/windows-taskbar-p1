@@ -1,0 +1,30 @@
+# Changelog
+
+## 2026-12-20 — 容器整理与最终版
+
+### Taskbar Layout P1 — settings v103 / source 0.1.0
+
+- 保持单胶囊 Dock、动态麦克风布局、DND 时钟悬停(Width81, Margin9)、显示桌面常显线+悬停、运行点、玻璃 hover。
+- 修正副屏：用 `InactiveStackW<1` 结构条件替代 `DockContainerWidth<2000` 宽度阈值；删除全部宽度阈值判断。
+- 副屏采用 150% 缩放的紧凑布局：胶囊由 396→348px（两个运行图标时），时钟/图标组向内收，分隔线居中（两侧约21/20px），隐藏重复 Gripper；随任务按钮数量自动收放。
+- 微软拼音「拼」字垂直对齐 1px（仅 `LanguageInnerTextBlock`，不影响中/英与豆包图标）。
+- 保持主屏坐标与外观不变；本轮测试期间未重启 Explorer。
+
+### Taskbar Flyout Anchor P1 — 0.2.14
+
+- 支持通知/日历在副屏 150% 缩放下的定位（540×1368）：自动识别所属显示器、按副屏 work area 裁切。
+- 主/副屏识别改为 `MONITORINFOF_PRIMARY`；新增 `SecondaryAnchorProbe` helper 动态提供副屏时钟锚点。
+- 副屏通知使用与主屏同比例缩放的上滑/下滑动画（slideUp 769、slideDown 1357，约 265/165ms）；主屏保持 782/1381 与原有计时。
+- 保留：通知/日历居中时钟、快捷设置居中 ControlCenter、输入法面板居中输入指示组；输入面板固定偏移 81.5 DIP。
+- helper 由每200ms全树 UIA 改为缓存元素每500ms采样（CPU 3.1%→0.26%）。
+
+### 早期里程碑
+
+- Flyout Anchor 0.1.x：从独立 EXE 助手迁入 Windhawk MOD；通知、快捷设置锚定。
+- 0.2.3–0.2.11：通知上滑/下滑动画、DWM 裁切防盖任务栏、高刷与 DwmFlush 对齐、输入守卫。
+- Layout settings v49–v67：显示桌面移入胶囊/常显竖线/真实 hover、恢复主屏左侧边界。
+- Layout settings v68–v81：DND 模式时钟 hover 居中及右侧组 4 DIP 平衡。
+
+## 2026-11-12 — Taskbar Styler Lite 1.0.0
+
+- 独立自研简化 Taskbar Styler：选择器/样式引擎、5 套主题、热重载、禁用恢复，并完成真机验证与教学文档。见 `taskbar-styler-lite/README.md`。
