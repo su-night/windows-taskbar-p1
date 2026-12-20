@@ -64,7 +64,7 @@ cond = (InactiveStackW < 1 ? 1 : 0)
 
 - 时钟/ControlCenter 悬停玻璃：High 30、圆角10、1px 状态描边；`#24A0DDF0` / `#32A0DDF0` 等冰蓝透明底色。
 - 时钟 `BackgroundBorder`：`Width=81`、`HorizontalAlignment=Left`、`Margin=9,0,0,0`；对 DND 加宽后的父容器仍贴左侧时钟文本，不居中偏移。
-- 显示桌面：`ShowDesktopStack` 的 X=-17；`Rectangle#ShowDesktopPipe` 常显（White 55%），PointerOver=#FFFFFFFF、Pressed=#CCFFFFFF；`ShowDesktopPipe` 同时用 `Grid#ContainerGrid@ > ...` 挂状态。
+- 显示桌面：`ShowDesktopStack` 的 X=-17；`Rectangle#ShowDesktopPipe` 常显（White 55%），**v105 起 `Height=16`**，与相邻 16×16px 托盘图标等高并同中心（y=1408–1423，原为24px）；PointerOver=#FFFFFFFF、Pressed=#CCFFFFFF；`ShowDesktopPipe` 同时用 `Grid#ContainerGrid@ > ...` 挂状态。
 - 运行点：3×3、圆角1.5、Y=2；非激活色 #66FFFFFF、激活 #FFFFFFFF。
 - 分隔线：`BackgroundStroke` Width1/Height18，带垂直渐变；主屏 `Gripper` 同参数并 Y=12。
 - 微软拼音「拼」：`controlStyles[59]` 目标是 `SystemTray.AdaptiveTextBlock#LanguageInnerTextBlock > TextBlock#InnerTextBlock`，`TranslateTransform Y=1`（只对拼字生效）。

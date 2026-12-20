@@ -2,8 +2,9 @@
 
 ## 2026-12-20 — 容器整理与最终版
 
-### Taskbar Layout P1 — settings v104 / source 0.1.0
+### Taskbar Layout P1 — settings v105 / source 0.1.0
 
+- **v105 Show Desktop 线高修正**：`Rectangle#ShowDesktopPipe` 显式 `Height=16`（`controlStyles[57].styles[1]` 与 `[58].styles[3]`）；实测竖线由 y=1404–1427（24px）缩为 y=1408–1423（16px），与相邻16px托盘图标同高同中心。
 - **v104 双分隔线修复**：v103 在 `controlStyles[54].styles[1]` 使用动态 `Opacity`，主屏上 Gripper 与 BackgroundStroke 同时可见（x≈1194 与 1198–1199）。v104 将 Gripper 全局 `Opacity=0`，两屏只保留 BackgroundStroke 单线；主屏中心仍 x≈1194、副屏中心 x≈1248，其它布局不变。
 - 保持单胶囊 Dock、动态麦克风布局、DND 时钟悬停(Width81, Margin9)、显示桌面常显线+悬停、运行点、玻璃 hover。
 - 修正副屏：用 `InactiveStackW<1` 结构条件替代 `DockContainerWidth<2000` 宽度阈值；删除全部宽度阈值判断。
