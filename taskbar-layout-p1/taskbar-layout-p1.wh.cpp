@@ -2,7 +2,7 @@
 // @id              taskbar-layout-p1
 // @name            Taskbar Layout P1 (experimental fork)
 // @description     Customize the taskbar with themes contributed by others or create your own
-// @version         0.2.1
+// @version         0.2.2
 // @author          DSH (fork of m417z Taskbar Styler)
 // @github          https://github.com/m417z
 // @twitter         https://twitter.com/m417z
@@ -12663,7 +12663,13 @@ void MotionStart(std::shared_ptr<MotionState> state) {
             double newCenter = fillNow.x + fillNow.w / 2.0;
             double dw = state->oldFill.w - fillNow.w;
             double dc = oldCenter - newCenter;
-            if (std::fabs(dw) > 0.05 || std::fabs(dc) > 0.05) {
+            // Expanding (old narrower -> final wider): scaling down the final
+            // fill stays inside its layout bounds and can animate smoothly.
+            // Contracting (old wider -> final narrower): the scaled visual
+            // would be wider than the new container and be clipped at the
+            // outer edges. For contraction snap the fill to its final size and
+            // let the neighbouring items glide; no clipped capsule frames.
+            if (state->expanding && (std::fabs(dw) > 0.05 || std::fabs(dc) > 0.05)) {
                 auto visual = wuxh::ElementCompositionPreview::GetElementVisual(fill);
                 state->fillVisual = visual;
                 state->fillOriginalCenter = visual.CenterPoint();
