@@ -9,7 +9,7 @@
 `taskbar-layout-p1.wh.cpp` 是从 m417z 的 Windows 11 Taskbar Styler fork 而来的单文件 Windhawk MOD。上游提供 XAML 视觉树监听、选择器/属性规则、样式热重载；本 fork 主要新增：
 
 - 动态样式变量捕获（`ActualWidth=>VarName`）与依赖传播；同一变量可在主屏/副屏各自捕获，消费者按视觉树近邻选择所属任务栏的值。
-- `p1Motion`：任务栏布局过渡（Windows Composition，260ms，30 个 step easing 关键帧）。
+- `p1Motion`：任务栏布局过渡（Windows Composition，260ms，30 个 step easing 关键帧）；胶囊宽度变化时同步反向补偿背景圆角半径。
 - 锚点导出：`MotionPublishFlyoutAnchors` 写 `%TEMP%\p1-flyout-anchors.txt`。
 - 大量布局/悬停/定位增强（大多由 `settings/taskbar-layout-p1.settings.json` 中的规则表达）。
 
@@ -73,6 +73,8 @@ cond = (InactiveStackW < 1 ? 1 : 0)
 ### 1.7 过渡动画（p1Motion）
 
 `p1Motion=1` 时，布局重排后使用 Composition 的 `Translation` 做 260ms 整像素缓动，避免 XAML 动画导致的文字/图标抖动；`MainStack` 宽度变化触发。`p1Diagnostics=0`（最终设置）不写诊断快照。
+
+**胶囊圆角保持（v0.2.1）**：背景 `Rectangle#BackgroundFill` 平时由 `RadiusX=RadiusY=10` 构成圆角；宽度变化时 p1Motion 用 `visual.Scale` 横向非等比缩放来动画宽度，会同时把水平方向圆角半径压/拉成不同比例（麦克风出现时胶囊拉长，圆角变扁/像被拉直）。修复：记录原始 `RadiusX/RadiusY` 与起始宽度比 `oldRatio=oldW/newW`，在 8ms 软件 tick 中按同一条 ease-out cubic 计算 `scaleX = 1 + (oldRatio-1)*remain`，实时设置 `RadiusX = baseRadiusX / scaleX`；`MotionStopAll` 恢复原始半径。这样屏幕空间水平半径恒等于原始值，垂直半径由 ScaleY=1 保持不变，圆角始终为正圆。
 
 ### 1.8 局限
 

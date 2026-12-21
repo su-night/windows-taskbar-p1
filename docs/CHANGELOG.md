@@ -2,8 +2,9 @@
 
 ## 2026-12-20 — 容器整理与最终版
 
-### Taskbar Layout P1 — settings v115 / source 0.2.0
+### Taskbar Layout P1 — settings v115 / source 0.2.1
 
+- **source 0.2.1 胶囊圆角保持**：p1Motion 对 BackgroundFill 横向 Scale 动画会让圆角随宽度变形（触发/关闭麦克风时胶囊变长、圆角被拉平）。新增反向 RadiusX 补偿：保存原始 RadiusX/Y 与 oldRatio，8ms tick 中按同一缓动设置 `RadiusX = baseRadiusX / scaleX`，MotionStopAll 恢复。高帧率实测触发麦克风动画：起止同宽不同圆角轮廓一致，圆角保持正圆；撤销/等待结束状态正常。
 - **source 0.2.0 事件驱动初始化（替代全部定时兜底）**：根因是输入指示宿主 `Windows.UI.Input.InputSite.WindowClass` 的 XAML 树晚注册，来自未初始化 UI 线程的 Add 事件在 `OnVisualTreeChange` 被早退丢弃，且 `GetXamlHostWnds`/`OnWindowCreated` 未覆盖该窗口类。v0.2.0：未初始化线程收到 Add 时就地 `InitializeForCurrentThread()` 后继续处理（诊断写 `P1 LAZY INIT start/done`），并把 InputSite 窗口类加入早期初始化/枚举。删除 `P1ColdBootRefreshThread`、`P1ReapplyStylesQuietly` 与所有定时逻辑。部署验证：新 Explorer PID16496 后无任何 COLD-BOOT 定时标记，任务栏对齐、无黑闪。真实重启待下一次开机确认。
 - **source 0.1.5 首轮再提前（已废弃的定时兜底）**：0.1.4 首轮在TAP初始化后2s，真实重启仍能肉眼看到短暂错位。0.1.5 首轮提前到0.8s，之后约1.5/3/6/12/24s兜底（共6次静默重扫，保留已应用样式，不黑闪）。部署后6轮标记完成、任务栏保持对齐。
 - **source 0.1.4 提前静默自愈**：0.1.3 的静默重扫首轮在注入后约12s，虽无黑闪但错位仍持续约十余秒。0.1.4 让线程先等待 `g_initialized`（TAP 已初始化），随后累计约2s、5s、10s、18s、30s各执行一次 `P1ReapplyStylesQuietly()`（保留已应用样式，不 teardown）；开机后数秒内补齐晚到元素且无黑闪。部署后5轮 QUIET RESTYLE 标记完成，末次21:06:33，UIA保持对齐。

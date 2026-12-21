@@ -2,7 +2,7 @@
 // @id              taskbar-layout-p1
 // @name            Taskbar Layout P1 (experimental fork)
 // @description     Customize the taskbar with themes contributed by others or create your own
-// @version         0.2.0
+// @version         0.2.1
 // @author          DSH (fork of m417z Taskbar Styler)
 // @github          https://github.com/m417z
 // @twitter         https://twitter.com/m417z
@@ -12368,6 +12368,11 @@ struct MotionState : std::enable_shared_from_this<MotionState> {
     std::vector<wuc::StepEasingFunction> stepEases;
     wuc::Visual fillVisual{nullptr};
     wuc::Visual fadeVisual{nullptr};
+    winrt::weak_ref<wux::Shapes::Rectangle> fillShape;
+    double fillBaseRadiusX = 0.0;
+    double fillBaseRadiusY = 0.0;
+    double fillScaleStartRatio = 1.0;
+    bool fillRadiusCompensated = false;
     wfn::float3 fillOriginalCenter{0.0f, 0.0f, 0.0f};
     wfn::float3 fillFinalOffset{0.0f, 0.0f, 0.0f};
     wfn::float3 fillFinalScale{1.0f, 1.0f, 1.0f};
@@ -12534,6 +12539,14 @@ void MotionStopAll(MotionState& state) {
         state.fillVisual = nullptr;
         state.fillScaleAnimated = false;
     }
+    if (state.fillRadiusCompensated) {
+        if (auto shape = state.fillShape.get()) {
+            try { shape.RadiusX(state.fillBaseRadiusX); } catch (...) {}
+            try { shape.RadiusY(state.fillBaseRadiusY); } catch (...) {}
+        }
+        state.fillShape = nullptr;
+        state.fillRadiusCompensated = false;
+    }
     if (state.fadeVisual) {
         try { state.fadeVisual.StopAnimation(L"Opacity"); } catch (...) {}
         // Prime stage sets Opacity(0) as a base value to hide the native final
@@ -12675,6 +12688,17 @@ void MotionStart(std::shared_ptr<MotionState> state) {
                 visual.StartAnimation(L"Offset", offsetAnim);
                 visual.StartAnimation(L"Scale", scaleAnim);
                 state->fillScaleAnimated = true;
+                // A non-uniform Scale distorts the rounded corners of the
+                // Rectangle into flatter ellipses. Counter-scale RadiusX on
+                // the same eased clock so the on-screen corner radius stays
+                // constant throughout the capsule width morph.
+                if (auto shape = fill.try_as<wux::Shapes::Rectangle>()) {
+                    state->fillShape = shape;
+                    state->fillBaseRadiusX = shape.RadiusX();
+                    state->fillBaseRadiusY = shape.RadiusY();
+                    state->fillScaleStartRatio = oldRatio;
+                    state->fillRadiusCompensated = true;
+                }
                 fillStarted = true;
             }
         }
@@ -12744,6 +12768,13 @@ void MotionTickSoftware(std::shared_ptr<MotionState> state) {
             float dx = static_cast<float>(std::lround(p.dx * remain));
             float dy = static_cast<float>(std::lround(p.dy * remain));
             try { e.Translation(wfn::float3{dx, dy, 0.0f}); } catch (...) {}
+        }
+    }
+    if (state->fillScaleAnimated && state->fillRadiusCompensated) {
+        if (auto shape = state->fillShape.get()) {
+            double sx = 1.0 + (state->fillScaleStartRatio - 1.0) * remain;
+            if (sx < 0.01) sx = 0.01;
+            try { shape.RadiusX(state->fillBaseRadiusX / sx); } catch (...) {}
         }
     }
     if (t >= 1.0) { try { state->tick.Stop(); } catch (...) {} }
