@@ -122,3 +122,11 @@ Taskbar Flyout Anchor P1 worker (explorer.exe background thread)
 ### 2.6 局限
 
 `81.5 DIP` 输入偏移、主屏 clock/control 锚点来自本仓库 Layout P1；更换主题/按钮宽度需同步改常量。所有窗口操作只改 X（或通知动画 Y），不改大小、Z 序、焦点；仅 Windows 11 build 26300 验证。
+
+### 1.9 冷启动自愈（source 0.1.1）
+
+**问题**：真实 Windows 冷启动时，豆包输入法/输入指示可能晚于第一次任务栏样式注入完成注册。此时 `ContentPresenter[2]`（头像）的 `Margin=-11,0,11,0` 与其它按元素应用的规则没有生效，头像回到原生槽位：语言字→头像约23px、头像→右侧网络图标仅约1px。重载设置或重启 Explorer 后，树已就绪，规则立即生效。
+
+**修复**：`Wh_ModAfterInit` 创建一个一次性后台线程，等待 **12 秒**后直接调用 `Wh_ModSettingsChanged()`，完整做一次 `UninitializeForCurrentThread`/`InitializeForCurrentThread` 重新初始化；之后线程退出。它不重启 Explorer、不改输入法状态。为便于验证，线程在调用前后向 `%TEMP%\p1-native-diag.txt` 写入 `P1 COLD-BOOT REFRESH start/done`。
+
+**部署验证**：编译并重装 fork 为 0.1.1 后，新 Explorer 进程启动 12 秒计时触发，诊断文件出现 start/done；输入指示 UIA 从原生相邻槽位（按钮 x1111 / 1143）恢复为应用间距后的槽位（x1099 / 1120），像素测得上屏语言字（中）→头像13px、头像→网络图标12px。真实冷启动效果需下一次重启复核。

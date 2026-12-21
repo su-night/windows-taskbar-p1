@@ -2,7 +2,7 @@
 // @id              taskbar-layout-p1
 // @name            Taskbar Layout P1 (experimental fork)
 // @description     Customize the taskbar with themes contributed by others or create your own
-// @version         0.1.0
+// @version         0.1.1
 // @author          DSH (fork of m417z Taskbar Styler)
 // @github          https://github.com/m417z
 // @twitter         https://twitter.com/m417z
@@ -23255,6 +23255,20 @@ BOOL Wh_ModInit() {
     return TRUE;
 }
 
+// P1 cold-boot catch-up: an IME tray indicator can be registered after the
+// first taskbar styling pass (it was not styled until a manual reload). Give
+// the shell time to finish starting, then run the normal settings-changed
+// reinitialization once so late elements receive the same styles.
+void Wh_ModSettingsChanged();
+DWORD WINAPI P1ColdBootRefreshThread(LPVOID) {
+    Sleep(12000);
+    Wh_Log(L"P1 cold-boot refresh");
+    p1diag::AppendFile(L"\nP1 COLD-BOOT REFRESH start\n");
+    Wh_ModSettingsChanged();
+    p1diag::AppendFile(L"P1 COLD-BOOT REFRESH done\n");
+    return 0;
+}
+
 void Wh_ModAfterInit() {
     Wh_Log(L">");
 
@@ -23278,6 +23292,11 @@ void Wh_ModAfterInit() {
 
     if (initialize) {
         InitializeSettingsAndTap();
+        HANDLE hRefreshThread =
+            CreateThread(nullptr, 0, P1ColdBootRefreshThread, nullptr, 0, nullptr);
+        if (hRefreshThread) {
+            CloseHandle(hRefreshThread);
+        }
     }
 }
 

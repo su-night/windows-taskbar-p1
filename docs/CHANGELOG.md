@@ -2,8 +2,9 @@
 
 ## 2026-12-20 — 容器整理与最终版
 
-### Taskbar Layout P1 — settings v115 / source 0.1.0
+### Taskbar Layout P1 — settings v115 / source 0.1.1
 
+- **source 0.1.1 冷启动自愈**：真实重启复现 v115 的 Margin 规则在冷启动首次注入时未应用到晚注册的豆包头像（仅热重载/重启 Explorer 生效）。fork 在 `Wh_ModAfterInit` 后启动一次性线程，12 秒后调用 `Wh_ModSettingsChanged()` 做完整样式重初始化，并向 `%TEMP%\p1-native-diag.txt` 写 `P1 COLD-BOOT REFRESH start/done` 标记。部署验证：新 Explorer 启动后标记出现，UIA 按钮 x1111/1143 → x1099/1120，头像 gap 恢复13/12px。设置仍是 v115：`Margin=-11,0,11,0`。
 - **v115 豆包输入法头像开机错位修复**：`ContentPresenter[2]`（豆包头像）改用 `Margin=-11,0,11,0` 并向 `RenderTransform X=0` 让位，修复 fresh Explorer 启动时原生重建覆盖 RenderTransform 导致头像紧贴右侧屏幕图标的问题。重启 Explorer 后验证「中/英」均为语言字→头像12–13px、头像→屏幕图标12px对称；切换输入法后仍保持。
 - **v109 Show Desktop 线宽加粗**：v105 将线高调为16px后只有1px粗。v109 用 `RenderTransformOrigin=0.5,0.5` + `<ScaleTransform ScaleX="2" ScaleY="1" />`（规则57/58）将线加粗到约2px，覆盖 x1626–1628、中心x1627不变；高度保持16px（y1408–1423）。未改元素测量宽度，UIA坐标/锚点(977,1131)/其余布局均未变化。
 - **v105 Show Desktop 线高修正**：`Rectangle#ShowDesktopPipe` 显式 `Height=16`（`controlStyles[57].styles[1]` 与 `[58].styles[3]`）；实测竖线由 y=1404–1427（24px）缩为 y=1408–1423（16px），与相邻16px托盘图标同高同中心。
