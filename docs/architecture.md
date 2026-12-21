@@ -123,10 +123,12 @@ Taskbar Flyout Anchor P1 worker (explorer.exe background thread)
 
 `81.5 DIP` 输入偏移、主屏 clock/control 锚点来自本仓库 Layout P1；更换主题/按钮宽度需同步改常量。所有窗口操作只改 X（或通知动画 Y），不改大小、Z 序、焦点；仅 Windows 11 build 26300 验证。
 
-### 1.9 冷启动自愈（source 0.1.1）
+### 1.9 冷启动自愈（source 0.1.2）
 
-**问题**：真实 Windows 冷启动时，豆包输入法/输入指示可能晚于第一次任务栏样式注入完成注册。此时 `ContentPresenter[2]`（头像）的 `Margin=-11,0,11,0` 与其它按元素应用的规则没有生效，头像回到原生槽位：语言字→头像约23px、头像→右侧网络图标仅约1px。重载设置或重启 Explorer 后，树已就绪，规则立即生效。
+**问题**：真实 Windows 冷启动时，豆包输入法/输入指示可能晚于第一次任务栏样式注入完成注册。此时 `ContentPresenter[2]`（头像）的 `Margin=-11,0,11,0` 与其它按元素应用的规则没有生效，头像回到原生槽位：语言字→头像约23px、头像→右侧网络图标仅约1px；其它晚注册的托盘/麦克风元素也可能失去样式。重载设置或重启 Explorer 后，树已就绪，规则立即生效。
 
-**修复**：`Wh_ModAfterInit` 创建一个一次性后台线程，等待 **12 秒**后直接调用 `Wh_ModSettingsChanged()`，完整做一次 `UninitializeForCurrentThread`/`InitializeForCurrentThread` 重新初始化；之后线程退出。它不重启 Explorer、不改输入法状态。为便于验证，线程在调用前后向 `%TEMP%\p1-native-diag.txt` 写入 `P1 COLD-BOOT REFRESH start/done`。
+**0.1.1 为什么无效**：第一版延时线程放在 `Wh_ModAfterInit` 的 `if (initialize)` 分支中。真实冷启动时任务栏窗口不一定已创建，`initialize` 可能为 false，于是线程从未启动（日志时间戳不更新可证）。手动 enable 时窗口已存在，所以当时的部署验证会通过。
 
-**部署验证**：编译并重装 fork 为 0.1.1 后，新 Explorer 进程启动 12 秒计时触发，诊断文件出现 start/done；输入指示 UIA 从原生相邻槽位（按钮 x1111 / 1143）恢复为应用间距后的槽位（x1099 / 1120），像素测得上屏语言字（中）→头像13px、头像→网络图标12px。真实冷启动效果需下一次重启复核。
+**0.1.2 修复**：从 `Wh_ModInit` 无条件创建一次性后台线程；依次在注入后约 **12 秒、30 秒**（`Sleep(12000)`、`Sleep(18000)`）调用 `Wh_ModSettingsChanged()`，完整做 `UninitializeForCurrentThread`/`InitializeForCurrentThread`，确保晚注册的输入指示与托盘项全部重新套用样式。线程结束后退出；不重启 Explorer、不改输入法状态。每次调用前后向 `%TEMP%\p1-native-diag.txt` 写入 `P1 COLD-BOOT REFRESH start/done`。
+
+**部署验证**：重装 fork 0.1.2 后，新 Explorer（PID 12416，20:22:52）注入后诊断文件在 20:23:31、20:23:49 各追加一组 start/done。之后无需任何手动设置：UIA 输入按钮从原生相邻槽位（x1111 / 1143）恢复为应用间距后的槽位（x1111 / 1132）；像素上「中」→头像 gap 13px、头像→网络图标 12px。设置仍是 v115。真实系统重启的最终确认待下一次开机。

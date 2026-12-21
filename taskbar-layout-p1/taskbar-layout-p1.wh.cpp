@@ -2,7 +2,7 @@
 // @id              taskbar-layout-p1
 // @name            Taskbar Layout P1 (experimental fork)
 // @description     Customize the taskbar with themes contributed by others or create your own
-// @version         0.1.1
+// @version         0.1.2
 // @author          DSH (fork of m417z Taskbar Styler)
 // @github          https://github.com/m417z
 // @twitter         https://twitter.com/m417z
@@ -23201,6 +23201,8 @@ void LoadSettings() {
     Wh_FreeStringSetting(xamlDiagnosticsHandling);
 }
 
+DWORD WINAPI P1ColdBootRefreshThread(LPVOID);
+
 BOOL Wh_ModInit() {
     Wh_Log(L">");
 
@@ -23252,6 +23254,15 @@ BOOL Wh_ModInit() {
 
     StartStatsTimer();
 
+    // P1 cold-start safety net: on a real boot Wh_ModAfterInit can run before
+    // the taskbar window exists, so schedule from Wh_ModInit instead. Two
+    // settled passes (about 12s and 30s after injection) style late IME buttons.
+    HANDLE hColdBootRefreshThread =
+        CreateThread(nullptr, 0, P1ColdBootRefreshThread, nullptr, 0, nullptr);
+    if (hColdBootRefreshThread) {
+        CloseHandle(hColdBootRefreshThread);
+    }
+
     return TRUE;
 }
 
@@ -23261,11 +23272,16 @@ BOOL Wh_ModInit() {
 // reinitialization once so late elements receive the same styles.
 void Wh_ModSettingsChanged();
 DWORD WINAPI P1ColdBootRefreshThread(LPVOID) {
-    Sleep(12000);
-    Wh_Log(L"P1 cold-boot refresh");
-    p1diag::AppendFile(L"\nP1 COLD-BOOT REFRESH start\n");
-    Wh_ModSettingsChanged();
-    p1diag::AppendFile(L"P1 COLD-BOOT REFRESH done\n");
+    // Wh_ModAfterInit can run before the taskbar window exists on a cold boot.
+    // Starting this thread from Wh_ModInit guarantees a late restyle once the
+    // shell and third-party input indicator have finished registering.
+    const DWORD kDelays[] = {12000, 18000};
+    for (DWORD delay : kDelays) {
+        Sleep(delay);
+        p1diag::AppendFile(L"\nP1 COLD-BOOT REFRESH start\n");
+        Wh_ModSettingsChanged();
+        p1diag::AppendFile(L"P1 COLD-BOOT REFRESH done\n");
+    }
     return 0;
 }
 
@@ -23292,11 +23308,6 @@ void Wh_ModAfterInit() {
 
     if (initialize) {
         InitializeSettingsAndTap();
-        HANDLE hRefreshThread =
-            CreateThread(nullptr, 0, P1ColdBootRefreshThread, nullptr, 0, nullptr);
-        if (hRefreshThread) {
-            CloseHandle(hRefreshThread);
-        }
     }
 }
 
