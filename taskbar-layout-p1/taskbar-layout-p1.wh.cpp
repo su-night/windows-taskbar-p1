@@ -2,7 +2,7 @@
 // @id              taskbar-layout-p1
 // @name            Taskbar Layout P1 (experimental fork)
 // @description     Customize the taskbar with themes contributed by others or create your own
-// @version         0.1.2
+// @version         0.1.3
 // @author          DSH (fork of m417z Taskbar Styler)
 // @github          https://github.com/m417z
 // @twitter         https://twitter.com/m417z
@@ -23271,6 +23271,16 @@ BOOL Wh_ModInit() {
 // the shell time to finish starting, then run the normal settings-changed
 // reinitialization once so late elements receive the same styles.
 void Wh_ModSettingsChanged();
+// Re-advise the XAML diagnostic watcher without tearing down applied styles.
+// The new watcher enumerates the complete taskbar tree and ApplyCustomizations
+// is idempotent, so late IME/tray elements get their missing styles while the
+// already-styled taskbar never returns to the native dark background.
+void P1ReapplyStylesQuietly() {
+    auto unadvisedWatcher = UninitializeSettingsAndTap();
+    ReleaseUnadvisedVisualTreeWatcher(std::move(unadvisedWatcher));
+    InitializeSettingsAndTap();
+}
+
 DWORD WINAPI P1ColdBootRefreshThread(LPVOID) {
     // Wh_ModAfterInit can run before the taskbar window exists on a cold boot.
     // Starting this thread from Wh_ModInit guarantees a late restyle once the
@@ -23278,9 +23288,9 @@ DWORD WINAPI P1ColdBootRefreshThread(LPVOID) {
     const DWORD kDelays[] = {12000, 18000};
     for (DWORD delay : kDelays) {
         Sleep(delay);
-        p1diag::AppendFile(L"\nP1 COLD-BOOT REFRESH start\n");
-        Wh_ModSettingsChanged();
-        p1diag::AppendFile(L"P1 COLD-BOOT REFRESH done\n");
+        p1diag::AppendFile(L"\nP1 COLD-BOOT QUIET RESTYLE start\n");
+        P1ReapplyStylesQuietly();
+        p1diag::AppendFile(L"P1 COLD-BOOT QUIET RESTYLE done\n");
     }
     return 0;
 }

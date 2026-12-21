@@ -2,8 +2,9 @@
 
 ## 2026-12-20 — 容器整理与最终版
 
-### Taskbar Layout P1 — settings v115 / source 0.1.2
+### Taskbar Layout P1 — settings v115 / source 0.1.3
 
+- **source 0.1.3 静默自愈**：0.1.2 的定时刷新会先卸载全部样式再重建，真实开机虽能恢复但任务栏黑闪一下。0.1.3 改用重新 advise XAML watcher 的静默重扫（保留已应用样式与规则，不调用 UninitializeForCurrentThread），让完整树再次走幂等的 ApplyCustomizations 补齐晚到元素；线程仍由 Wh_ModInit 在约12s/30s触发，日志改为 `P1 COLD-BOOT QUIET RESTYLE start/done`。部署后两轮标记完成，任务栏保持对齐无 teardown。
 - **source 0.1.2 冷启动自愈修正**：0.1.1 的延时线程创建在 `Wh_ModAfterInit` 的 `initialize` 分支内；冷启动时任务栏窗口可能尚未创建，线程未启动（日志未更新可证）。0.1.2 改从 `Wh_ModInit` 无条件启动线程，注入后约12秒、30秒各调用一次 `Wh_ModSettingsChanged()`。部署验证标记在20:23:31/20:23:49出现，之后输入指示自动对齐（UIA x1111/1132，gap13/12）。
 - **source 0.1.1 冷启动自愈（已被0.1.2取代）**：真实重启复现 v115 的 Margin 规则在冷启动首次注入时未应用到晚注册的豆包头像（仅热重载/重启 Explorer 生效）。fork 在 `Wh_ModAfterInit` 后启动一次性线程，12 秒后调用 `Wh_ModSettingsChanged()` 做完整样式重初始化，并向 `%TEMP%\p1-native-diag.txt` 写 `P1 COLD-BOOT REFRESH start/done` 标记。部署验证：新 Explorer 启动后标记出现，UIA 按钮 x1111/1143 → x1099/1120，头像 gap 恢复13/12px。设置仍是 v115：`Margin=-11,0,11,0`。
 - **v115 豆包输入法头像开机错位修复**：`ContentPresenter[2]`（豆包头像）改用 `Margin=-11,0,11,0` 并向 `RenderTransform X=0` 让位，修复 fresh Explorer 启动时原生重建覆盖 RenderTransform 导致头像紧贴右侧屏幕图标的问题。重启 Explorer 后验证「中/英」均为语言字→头像12–13px、头像→屏幕图标12px对称；切换输入法后仍保持。

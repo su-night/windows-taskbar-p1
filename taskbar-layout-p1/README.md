@@ -3,7 +3,7 @@
 Windows 11 「单胶囊 Dock」任务栏布局实验分支，基于 [m417z 的 Windows 11 Taskbar Styler](https://github.com/ramensoftware/windhawk-mods)（GPL-3.0）修改。
 
 - MOD ID：`taskbar-layout-p1`（从本地 `.wh.cpp` 安装后 Windhawk 通常显示为 `local@taskbar-layout-p1`）
-- MOD 版本：`0.1.2`
+- MOD 版本：`0.1.3`
 - 配套设置快照：`settings/taskbar-layout-p1.settings.json`（v115，309 个 key，针对本机最终状态）
 
 ## 文件
@@ -25,7 +25,7 @@ Windows 11 「单胶囊 Dock」任务栏布局实验分支，基于 [m417z 的 W
 - **运行中/MRU 指示点**：小圆点 3px、下移 2px、半透明白色。
 - **悬停玻璃胶囊**：时钟/控制中心 30px 高、圆角 10、冰蓝透明背景及状态描边；图标 hover 统一 24px 高、圆角 7。
 - **豆包输入法头像对齐（v115）**：默认 `controlStyles[52]` 用 `RenderTransform X=-11` 把第二个 `ContentPresenter`（豆包头像）拉近语言字；但刚开机时该 RenderTransform 会被原生输入指示重建覆盖，导致头像停在原生槽位（头像紧贴右侧屏幕图标、距语言字约23px）。v115 将 transform 置 `X=0`，改用布局属性 `Margin=-11,0,11,0`（负左/正右等量），让头像单独左移 11px 而右侧图标位置不变，且启动阶段持续有效。实测刚启动后无论「中」还是「英」：语言字→头像约12–13px、头像→屏幕图标约12px，对称；输入法切换后同样保持。
-- **冷启动自愈（v0.1.2）**：真实系统重启时，豆包输入法和其它托盘图标可能晚于第一次样式注入注册，导致头像的 Margin 规则及部分位置/图标规则未应用（热重载/重启 Explorer 后正常）。0.1.1 把延时线程放在 `Wh_ModAfterInit` 的 `initialize` 分支里；冷启动时任务栏窗口尚未创建，分支不执行，线程根本没启动。0.1.2 改为从 `Wh_ModInit` 无条件启动后台线程，注入后约 **12 秒与 30 秒**各调用一次 `Wh_ModSettingsChanged()` 完整重新初始化，并写 `P1 COLD-BOOT REFRESH start/done` 到 `%TEMP%\p1-native-diag.txt`。正常启动无需人工操作；部署验证新 Explorer 注入后日志两轮 start/done 完成，输入指示 UIA 从原生相邻（x1111/1143）恢复为对齐槽位（x1111/1132），图片见 `../docs/screenshots/input-indicator-zh-boot.png`。
+- **冷启动自愈（v0.1.3）**：真实系统重启时，豆包输入法和其它托盘/麦克风图标可能晚于第一次样式注入注册，导致头像的 Margin 规则及部分位置规则未应用。0.1.2 从 `Wh_ModInit` 无条件延时 12s/30s 调用 `Wh_ModSettingsChanged()` 可以修复，但完整 teardown+reinit 会造成任务栏黑闪约一下。0.1.3 改为 **静默重新扫描**：`UninitializeSettingsAndTap()` 只解绑 watcher（不恢复已应用样式、不卸载规则），`ReleaseUnadvisedVisualTreeWatcher` 后 `InitializeSettingsAndTap()` 重新 advise，完整树枚举触发幂等的 `ApplyCustomizations`，补齐晚注册元素但不让任务栏退回原生黑底。日志为 `P1 COLD-BOOT QUIET RESTYLE start/done`。部署验证：新 Explorer 注入后 20:23:48 / 21:04:06 等两轮标记完成；输入指示 UIA x1111/1132，gap 13/12px。真实重启无黑闪验证待下一次开机。
 - **微软拼音「拼」字对齐**：`SystemTray.AdaptiveTextBlock#LanguageInnerTextBlock > TextBlock#InnerTextBlock` 的 `TranslateTransform Y=1`，只影响「拼」，使其与「英/中」及相邻图标视觉基线一致。
 - **任务栏布局动画**：`p1Motion=1` 时通过 Composition GPU 时间线做 260ms 布局过渡；`p1Diagnostics=0` 时无额外日志开销。
 - **锚点导出**：Clock / ControlCenter 实时中心写入 `%TEMP%\p1-flyout-anchors.txt`，供 Flyout Anchor P1 使用。
