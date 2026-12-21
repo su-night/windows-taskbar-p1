@@ -234,7 +234,7 @@
   "controlStyles[51].styles[9]": "Background@CheckedPointerOver=#38A0DDF0",
   "controlStyles[51].styles[10]": "Background@CheckedPressed=#46A0DDF0",
   "controlStyles[52].target": "SystemTray.Stack#NonActivatableStack > Grid#Content > SystemTray.StackListView#IconStack > ItemsPresenter > StackPanel > ContentPresenter[2]",
-  "controlStyles[52].styles[0]": "RenderTransform:=<TranslateTransform X=\"-11\" />",
+  "controlStyles[52].styles[0]": "RenderTransform:=<TranslateTransform X=\"0\" />",
   "styleConstants[17]": "MainShift=DockContainerWidth-DockRepeaterWidth+$AppShift-2256-max(MainStackW/2,MainStackW-16)/2-MainStackW/2-13+min(1,MainStackW/32)*18",
   "controlStyles[53].target": "SystemTray.Stack#MainStack",
   "controlStyles[53].styles[0]": "ActualWidth=>MainStackW",
@@ -306,5 +306,6 @@
   "controlStyles[58].styles[11]": "//",
   "controlStyles[51].styles[18]": "Margin=9,0,0,0",
   "controlStyles[59].target": "SystemTray.AdaptiveTextBlock#LanguageInnerTextBlock > TextBlock#InnerTextBlock",
-  "controlStyles[59].styles[0]": "RenderTransform:=<TranslateTransform Y=\"1\" />"
+  "controlStyles[59].styles[0]": "RenderTransform:=<TranslateTransform Y=\"1\" />",
+  "controlStyles[52].styles[1]": "Margin=-11,0,11,0"
 }

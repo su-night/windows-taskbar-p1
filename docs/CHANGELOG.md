@@ -2,8 +2,9 @@
 
 ## 2026-12-20 — 容器整理与最终版
 
-### Taskbar Layout P1 — settings v109 / source 0.1.0
+### Taskbar Layout P1 — settings v115 / source 0.1.0
 
+- **v115 豆包输入法头像开机错位修复**：`ContentPresenter[2]`（豆包头像）改用 `Margin=-11,0,11,0` 并向 `RenderTransform X=0` 让位，修复 fresh Explorer 启动时原生重建覆盖 RenderTransform 导致头像紧贴右侧屏幕图标的问题。重启 Explorer 后验证「中/英」均为语言字→头像12–13px、头像→屏幕图标12px对称；切换输入法后仍保持。
 - **v109 Show Desktop 线宽加粗**：v105 将线高调为16px后只有1px粗。v109 用 `RenderTransformOrigin=0.5,0.5` + `<ScaleTransform ScaleX="2" ScaleY="1" />`（规则57/58）将线加粗到约2px，覆盖 x1626–1628、中心x1627不变；高度保持16px（y1408–1423）。未改元素测量宽度，UIA坐标/锚点(977,1131)/其余布局均未变化。
 - **v105 Show Desktop 线高修正**：`Rectangle#ShowDesktopPipe` 显式 `Height=16`（`controlStyles[57].styles[1]` 与 `[58].styles[3]`）；实测竖线由 y=1404–1427（24px）缩为 y=1408–1423（16px），与相邻16px托盘图标同高同中心。
 - **v104 双分隔线修复**：v103 在 `controlStyles[54].styles[1]` 使用动态 `Opacity`，主屏上 Gripper 与 BackgroundStroke 同时可见（x≈1194 与 1198–1199）。v104 将 Gripper 全局 `Opacity=0`，两屏只保留 BackgroundStroke 单线；主屏中心仍 x≈1194、副屏中心 x≈1248，其它布局不变。

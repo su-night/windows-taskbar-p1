@@ -68,6 +68,7 @@ cond = (InactiveStackW < 1 ? 1 : 0)
 - 运行点：3×3、圆角1.5、Y=2；非激活色 #66FFFFFF、激活 #FFFFFFFF。
 - 分隔线：`BackgroundStroke` Width1/Height18，带垂直渐变；主屏 `Gripper` 同参数并 Y=12。
 - 微软拼音「拼」：`controlStyles[59]` 目标是 `SystemTray.AdaptiveTextBlock#LanguageInnerTextBlock > TextBlock#InnerTextBlock`，`TranslateTransform Y=1`（只对拼字生效）。
+- **豆包输入法头像启动对齐（v115）**：输入栈第二项 `ContentPresenter[2]` 原生与后一个屏幕图标相邻，原规则用 `RenderTransform:=<TranslateTransform X="-11" />` 拉近它；但 fresh Explorer 启动时原生输入指示重建会覆盖该 RenderTransform，使头像停在原生槽位（手机/屏幕图标紧贴头像、头像距「英/中」约23px），只有热重载样式后才恢复。v115 将 `controlStyles[52].styles[0]` 设为 `RenderTransform X=0`，新增 `styles[1] = Margin=-11,0,11,0`：负左边距把头像左移11px，正右等量抵消父 StackPanel 的后续布局，后一图标不动。实测真实重启 Explorer（新 PID）后首屏即对齐，无需切换输入法：「中」→头像 gap≈13px、头像→屏幕图标≈12px；切换「英」后为12/12px；切换输入法再回来仍保持。
 
 ### 1.7 过渡动画（p1Motion）
 
