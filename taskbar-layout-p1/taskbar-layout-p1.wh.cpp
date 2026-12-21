@@ -2,7 +2,7 @@
 // @id              taskbar-layout-p1
 // @name            Taskbar Layout P1 (experimental fork)
 // @description     Customize the taskbar with themes contributed by others or create your own
-// @version         0.2.2
+// @version         0.2.3
 // @author          DSH (fork of m417z Taskbar Styler)
 // @github          https://github.com/m417z
 // @twitter         https://twitter.com/m417z
@@ -12663,14 +12663,20 @@ void MotionStart(std::shared_ptr<MotionState> state) {
             double newCenter = fillNow.x + fillNow.w / 2.0;
             double dw = state->oldFill.w - fillNow.w;
             double dc = oldCenter - newCenter;
-            // Expanding (old narrower -> final wider): scaling down the final
-            // fill stays inside its layout bounds and can animate smoothly.
-            // Contracting (old wider -> final narrower): the scaled visual
-            // would be wider than the new container and be clipped at the
-            // outer edges. For contraction snap the fill to its final size and
-            // let the neighbouring items glide; no clipped capsule frames.
-            if (state->expanding && (std::fabs(dw) > 0.05 || std::fabs(dc) > 0.05)) {
-                auto visual = wuxh::ElementCompositionPreview::GetElementVisual(fill);
+            if (std::fabs(dw) > 0.05 || std::fabs(dc) > 0.05) {
+                // Expanding: scale the fill itself down inside its final larger
+                // container. Contracting: scaling the fill above its final
+                // layout gets clipped by that container's bounds. Animate the
+                // enclosing Grid instead: it is a child of the full-width
+                // TaskbarBackground, so it can draw the wider old capsule
+                // centered, without any clipping. The fill's RadiusX is still
+                // counter-scaled below so the corners remain round.
+                FrameworkElement visualHost = fill;
+                if (!state->expanding) {
+                    visualHost = Media::VisualTreeHelper::GetParent(fill).try_as<FrameworkElement>();
+                    if (!visualHost) visualHost = fill;
+                }
+                auto visual = wuxh::ElementCompositionPreview::GetElementVisual(visualHost);
                 state->fillVisual = visual;
                 state->fillOriginalCenter = visual.CenterPoint();
                 visual.CenterPoint(wfn::float3{static_cast<float>(fillNow.w / 2.0), static_cast<float>(fillNow.h / 2.0), 0.0f});

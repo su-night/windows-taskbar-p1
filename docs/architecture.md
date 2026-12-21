@@ -76,7 +76,7 @@ cond = (InactiveStackW < 1 ? 1 : 0)
 
 **胶囊圆角保持（v0.2.1）**：背景 `Rectangle#BackgroundFill` 平时由 `RadiusX=RadiusY=10` 构成圆角；宽度变化时 p1Motion 用 `visual.Scale` 横向非等比缩放来动画宽度，会同时把水平方向圆角半径压/拉成不同比例（麦克风出现时胶囊拉长，圆角变扁/像被拉直）。修复：记录原始 `RadiusX/RadiusY` 与起始宽度比 `oldRatio=oldW/newW`，在 8ms 软件 tick 中按同一条 ease-out cubic 计算 `scaleX = 1 + (oldRatio-1)*remain`，实时设置 `RadiusX = baseRadiusX / scaleX`；`MotionStopAll` 恢复原始半径。这样屏幕空间水平半径恒等于原始值，垂直半径由 ScaleY=1 保持不变，圆角始终为正圆。
 
-**收缩时不缩放外框（v0.2.2）**：扩张阶段旧外框更窄→最终更宽，缩小后的 visual 始终位于最终更大布局内，可安全动画；收缩阶段旧外框更宽→最终更窄，若仍按 oldRatio>1 放大 visual，它会超出最终 Grid 边界而被父级裁剪，外框两端出现直边「裁剪感」。v0.2.2 仅在 `state->expanding` 时执行 BackgroundFill 的 Offset/Scale 缓动；收缩时背景直接采用最终宽度，元素翻译/淡出仍走260ms过渡，因此无越界、无裁剪，圆角保持完整。
+**双向平滑收缩（v0.2.3）**：扩张阶段缩放 `BackgroundFill` 自身（final 更大，缩到旧宽不越界）；收缩阶段若仍缩放 fill，oldRatio>1 会让 visual 宽于最终 Grid 而被边界裁出直边（v0.2.1 的裁剪感）。v0.2.2 曾直接跳过收缩动画，手感不对称。v0.2.3 在收缩时改缩放 `BackgroundFill` 的父级 Grid：该 Grid 是宽度 2560 的 `TaskbarBackground` 的子级，可把较宽的旧胶囊居中绘制而不被裁；`fill.RadiusX` 仍按同一个总 scaleX 反向补偿（`baseRadiusX / sx`），`MotionStopAll` 恢复。这样变宽/变窄都走 260ms 同一缓动，外框圆角完整无裁剪。
 
 ### 1.8 局限
 

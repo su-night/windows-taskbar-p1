@@ -16,7 +16,7 @@ Windows 11 任务栏定制项目合集：一套围绕 Windhawk 的「单胶囊 D
 
 | 目录 | Windhawk MOD | 版本 | 说明 |
 | --- | --- | --- | --- |
-| [taskbar-layout-p1](taskbar-layout-p1/README.md) | Taskbar Layout P1 | 0.2.2（配置 v115） | 基于 m417z Taskbar Styler 的增强分支：单胶囊 Dock、动态麦克风区、勿扰模式、副屏紧凑布局、分隔线、悬停胶囊与任务栏布局动画 |
+| [taskbar-layout-p1](taskbar-layout-p1/README.md) | Taskbar Layout P1 | 0.2.3（配置 v115） | 基于 m417z Taskbar Styler 的增强分支：单胶囊 Dock、动态麦克风区、勿扰模式、副屏紧凑布局、分隔线、悬停胶囊与任务栏布局动画 |
 | [taskbar-flyout-anchor-p1](taskbar-flyout-anchor-p1/README.md) | Taskbar Flyout Anchor P1 | 0.2.14 | 让通知/日历、快捷设置、输入法面板跟随各自任务栏按钮，并为通知面板提供滑入/滑出动画；支持主屏与 150% 缩放副屏 |
 | [taskbar-styler-lite](taskbar-styler-lite/README.md) | Taskbar Styler Lite | 1.0.0 | 独立、从零实现的 CSS 风格任务栏样式 MOD，内置 5 套主题，并附完整开发文档 |
 
@@ -35,7 +35,7 @@ Windows 11 任务栏定制项目合集：一套围绕 Windhawk 的「单胶囊 D
 - 微软拼音「拼」字垂直光学对齐 1px
 - 冷启动事件驱动初始化（v0.2.0）：移除全部定时重试；`OnVisualTreeChange` 遇到未初始化 UI 线程的 Add 事件时就地惰性初始化并应用样式，并把 `Windows.UI.Input.InputSite.WindowClass`（豆包输入指示宿主）纳入 `OnWindowCreated` / `GetXamlHostWnds` 的早期初始化范围
 - 豆包输入法头像间距纠正：头像第二项改用左右对称 Margin（-11/0/11/0）替代启动时被原生输入指示重建覆盖的 RenderTransform；刚开机时「英/中」→头像→屏幕图标的空隙都恢复为约 12–13px 对称
-- 通过 Windows Composition 实现任务栏布局变化的 260ms 居中过渡（`p1Motion=1`），并在胶囊变宽时反向补偿背景 `RadiusX`，圆角全程保持正圆；变窄时不做超出最终边界的缩放缓动，避免外框被容器边界裁出直边
+- 通过 Windows Composition 实现任务栏布局变化的 260ms 居中过渡（`p1Motion=1`），并在胶囊宽度双向变化时反向补偿背景 `RadiusX`，圆角全程保持正圆；变宽缩放填充、变窄改缩放外层容器 Grid，两个方向都平滑且不被边界裁剪
 - 将时钟、控制中心、输入法组等实时锚点导出给 Flyout Anchor P1
 
 ![勿扰模式时钟悬停](docs/screenshots/dnd-clock-hover.png)

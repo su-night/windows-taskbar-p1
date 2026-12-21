@@ -2,8 +2,9 @@
 
 ## 2026-12-20 — 容器整理与最终版
 
-### Taskbar Layout P1 — settings v115 / source 0.2.2
+### Taskbar Layout P1 — settings v115 / source 0.2.3
 
+- **source 0.2.3 双向平滑动画**：0.2.2 变窄直接snap导致方向不对称。0.2.3 收缩时不再缩放 BackgroundFill，而是缩放其父级 Grid（位于全宽 TaskbarBackground 内，可画出旧宽胶囊而不被最终容器裁切），仍然反向补偿 fill.RadiusX。已用关闭 Notepad 任务栏按钮触发真实收缩并高帧率抓帧：收缩帧约0.90–1.50s 连续变化，左右圆角全程完整、无裁剪直边，变宽/变窄都有260ms缓动。
 - **source 0.2.2 收缩不裁剪**：v0.2.1 圆角已保持圆形，但收缩时旧外框比最终布局宽，background-fill 的 Composition Scale 超出最终容器边界而被裁出直边。v0.2.2 只在扩张时缩放背景（在最终更大容器内不越界）；收缩时背景立即采用最终宽度，仅内容/图标继续平滑归位，消除裁剪感。部署后0.2.2启用、状态正常。
 - **source 0.2.1 胶囊圆角保持**：p1Motion 对 BackgroundFill 横向 Scale 动画会让圆角随宽度变形（触发/关闭麦克风时胶囊变长、圆角被拉平）。新增反向 RadiusX 补偿：保存原始 RadiusX/Y 与 oldRatio，8ms tick 中按同一缓动设置 `RadiusX = baseRadiusX / scaleX`，MotionStopAll 恢复。高帧率实测触发麦克风动画：起止同宽不同圆角轮廓一致，圆角保持正圆；撤销/等待结束状态正常。
 - **source 0.2.0 事件驱动初始化（替代全部定时兜底）**：根因是输入指示宿主 `Windows.UI.Input.InputSite.WindowClass` 的 XAML 树晚注册，来自未初始化 UI 线程的 Add 事件在 `OnVisualTreeChange` 被早退丢弃，且 `GetXamlHostWnds`/`OnWindowCreated` 未覆盖该窗口类。v0.2.0：未初始化线程收到 Add 时就地 `InitializeForCurrentThread()` 后继续处理（诊断写 `P1 LAZY INIT start/done`），并把 InputSite 窗口类加入早期初始化/枚举。删除 `P1ColdBootRefreshThread`、`P1ReapplyStylesQuietly` 与所有定时逻辑。部署验证：新 Explorer PID16496 后无任何 COLD-BOOT 定时标记，任务栏对齐、无黑闪。真实重启待下一次开机确认。
