@@ -2,7 +2,7 @@
 // @id              taskbar-layout-p1
 // @name            Taskbar Layout P1 (experimental fork)
 // @description     Customize the taskbar with themes contributed by others or create your own
-// @version         0.1.3
+// @version         0.1.4
 // @author          DSH (fork of m417z Taskbar Styler)
 // @github          https://github.com/m417z
 // @twitter         https://twitter.com/m417z
@@ -23285,7 +23285,17 @@ DWORD WINAPI P1ColdBootRefreshThread(LPVOID) {
     // Wh_ModAfterInit can run before the taskbar window exists on a cold boot.
     // Starting this thread from Wh_ModInit guarantees a late restyle once the
     // shell and third-party input indicator have finished registering.
-    const DWORD kDelays[] = {12000, 18000};
+    // First wait for the taskbar TAP to be initialized (g_initialized). Then
+    // perform quiet, idempotent watcher re-advises early and again after the
+    // shell settles. These do not tear styles down, so there is no black flash.
+    for (int i = 0; i < 300 && !g_initialized.load(); i++) {
+        Sleep(100);
+    }
+    if (!g_initialized.load()) {
+        return 0;
+    }
+    // Cumulative delays after TAP initialization: ~2s, 5s, 10s, 18s, 30s.
+    const DWORD kDelays[] = {2000, 3000, 5000, 8000, 12000};
     for (DWORD delay : kDelays) {
         Sleep(delay);
         p1diag::AppendFile(L"\nP1 COLD-BOOT QUIET RESTYLE start\n");
