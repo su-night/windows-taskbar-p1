@@ -2,7 +2,7 @@
 // @id              taskbar-layout-p1
 // @name            Taskbar Layout P1 (experimental fork)
 // @description     Customize the taskbar with themes contributed by others or create your own
-// @version         0.1.4
+// @version         0.1.5
 // @author          DSH (fork of m417z Taskbar Styler)
 // @github          https://github.com/m417z
 // @twitter         https://twitter.com/m417z
@@ -23294,8 +23294,11 @@ DWORD WINAPI P1ColdBootRefreshThread(LPVOID) {
     if (!g_initialized.load()) {
         return 0;
     }
-    // Cumulative delays after TAP initialization: ~2s, 5s, 10s, 18s, 30s.
-    const DWORD kDelays[] = {2000, 3000, 5000, 8000, 12000};
+    // Cumulative delays after TAP initialization:
+    // ~0.8s, 1.5s, 3s, 6s, 12s, 24s. The first pass runs as soon as the
+    // initial TAP enumeration has settled, so the cold-boot transient is
+    // minimized; the later passes are safety nets for slower tray apps.
+    const DWORD kDelays[] = {800, 700, 1500, 3000, 6000, 12000};
     for (DWORD delay : kDelays) {
         Sleep(delay);
         p1diag::AppendFile(L"\nP1 COLD-BOOT QUIET RESTYLE start\n");

@@ -123,7 +123,7 @@ Taskbar Flyout Anchor P1 worker (explorer.exe background thread)
 
 `81.5 DIP` 输入偏移、主屏 clock/control 锚点来自本仓库 Layout P1；更换主题/按钮宽度需同步改常量。所有窗口操作只改 X（或通知动画 Y），不改大小、Z 序、焦点；仅 Windows 11 build 26300 验证。
 
-### 1.9 冷启动自愈（source 0.1.4）
+### 1.9 冷启动自愈（source 0.1.5）
 
 **问题**：真实 Windows 冷启动时，豆包输入法/输入指示、麦克风或托盘图标可能晚于第一次任务栏样式注入完成注册。此时头像的 `Margin=-11,0,11,0`、`MainStack` 等按元素应用的规则未生效：语言字/图标缺失或错位，麦克风压在 Start 上；热重载设置或重启 Explorer 后树已就绪，规则立即生效。
 
@@ -131,6 +131,6 @@ Taskbar Flyout Anchor P1 worker (explorer.exe background thread)
 
 **0.1.2 有效但会黑闪**：把线程移到 `Wh_ModInit` 后，冷启动时两轮 `Wh_ModSettingsChanged()` 确实执行，输入法及图标恢复；但该函数会先 `UninitializeForCurrentThread` 把全部样式恢复为原生再重建，用户看到任务栏黑色闪一下（约 12 秒处的修复）。
 
-**0.1.3 静默修复**：仅重新 advise XAML 诊断 watcher，不执行 teardown：`UninitializeSettingsAndTap()`（解绑旧 watcher，但保留 `g_elementsCustomizationRules`、已应用的样式与捕获）→ `ReleaseUnadvisedVisualTreeWatcher(...)` → `InitializeSettingsAndTap()`（新的 watcher 枚举完整树，对全部元素重跑 `ApplyCustomizations`）。`ApplyCustomizations` 会先恢复该元素旧的自定义再应用；`SetUpCapturesForElement` 对已有捕获会跳过重复插入，因此重复扫描是幂等的。效果：晚到元素补齐样式，已套用样式不退回原生黑底，不再有黑闪。0.1.4 进一步缩短暴露窗口：线程先等待 TAP 初始化完成（`g_initialized`），再按累计约 **2s、5s、10s、18s、30s** 执行5次静默重扫；日志前缀 `P1 COLD-BOOT QUIET RESTYLE start/done`。
+**0.1.3 静默修复**：仅重新 advise XAML 诊断 watcher，不执行 teardown：`UninitializeSettingsAndTap()`（解绑旧 watcher，但保留 `g_elementsCustomizationRules`、已应用的样式与捕获）→ `ReleaseUnadvisedVisualTreeWatcher(...)` → `InitializeSettingsAndTap()`（新的 watcher 枚举完整树，对全部元素重跑 `ApplyCustomizations`）。`ApplyCustomizations` 会先恢复该元素旧的自定义再应用；`SetUpCapturesForElement` 对已有捕获会跳过重复插入，因此重复扫描是幂等的。效果：晚到元素补齐样式，已套用样式不退回原生黑底，不再有黑闪。0.1.4 先等待 TAP 初始化（`g_initialized`）再在累计2/5/10/18/30s静默重扫；实际重启显示TAP初始化本身发生在Explorer启动后数秒，首轮+2s仍能肉眼看到错位。**0.1.5 将首轮提前到TAP初始化后约0.8s**，累计约0.8/1.5/3/6/12/24s共6次静默重扫，后续作慢启动兜底。日志前缀 `P1 COLD-BOOT QUIET RESTYLE start/done`。
 
 **部署验证**：fork 0.1.4 部署后，新 Explorer 注入后5组 QUIET start/done 完成（最后写入21:06:33），任务栏保持对齐（UIA x1111/1132），无 teardown/黑闪（最终真实重启验证待下一次开机）。设置仍为 v115。
