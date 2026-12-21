@@ -3,7 +3,7 @@
 Windows 11 「单胶囊 Dock」任务栏布局实验分支，基于 [m417z 的 Windows 11 Taskbar Styler](https://github.com/ramensoftware/windhawk-mods)（GPL-3.0）修改。
 
 - MOD ID：`taskbar-layout-p1`（从本地 `.wh.cpp` 安装后 Windhawk 通常显示为 `local@taskbar-layout-p1`）
-- MOD 版本：`0.1.5`
+- MOD 版本：`0.2.0`
 - 配套设置快照：`settings/taskbar-layout-p1.settings.json`（v115，309 个 key，针对本机最终状态）
 
 ## 文件
@@ -25,7 +25,7 @@ Windows 11 「单胶囊 Dock」任务栏布局实验分支，基于 [m417z 的 W
 - **运行中/MRU 指示点**：小圆点 3px、下移 2px、半透明白色。
 - **悬停玻璃胶囊**：时钟/控制中心 30px 高、圆角 10、冰蓝透明背景及状态描边；图标 hover 统一 24px 高、圆角 7。
 - **豆包输入法头像对齐（v115）**：默认 `controlStyles[52]` 用 `RenderTransform X=-11` 把第二个 `ContentPresenter`（豆包头像）拉近语言字；但刚开机时该 RenderTransform 会被原生输入指示重建覆盖，导致头像停在原生槽位（头像紧贴右侧屏幕图标、距语言字约23px）。v115 将 transform 置 `X=0`，改用布局属性 `Margin=-11,0,11,0`（负左/正右等量），让头像单独左移 11px 而右侧图标位置不变，且启动阶段持续有效。实测刚启动后无论「中」还是「英」：语言字→头像约12–13px、头像→屏幕图标约12px，对称；输入法切换后同样保持。
-- **冷启动自愈（v0.1.5）**：真实系统重启时，豆包输入法及部分麦克风/托盘图标会晚于第一次样式注入注册，导致最初瞬间缺失或错位。0.1.2 证明从 `Wh_ModInit` 无条件调度有效但 `Wh_ModSettingsChanged()` 会卸载重建导致黑闪；0.1.3 改为重新 advise watcher 的静默重扫（保留样式与规则），消除黑闪；0.1.4 加入5次按TAP初始化的重扫但首轮在+2s仍可见；**0.1.5 把首轮提前到 TAP 初始化后约0.8秒**，随后约1.5/3/6/12/24秒再兜底（共6次），最大程度缩短开机初瞬。日志为 `P1 COLD-BOOT QUIET RESTYLE start/done`。部署验证：0.1.5 新 Explorer 注入后6轮标记完成，任务栏保持对齐 x1111/1132、gap13/12。
+- **冷启动事件驱动初始化（v0.2.0）**：真实系统重启时，豆包输入指示所在 XAML 树（`Windows.UI.Input.InputSite.WindowClass`）可能晚于任务栏初始化，其元素 Add 回调到达未初始化的 UI 线程后被早退丢弃，造成开机初瞬头像/图标错位。旧版本用定时重扫兜底（0.1.1–0.1.5，含黑闪→静默重扫）已全部移除。v0.2.0 从根因下手：`OnVisualTreeChange` 遇到 `!g_initializedForThread` 时改为 **惰性调用 `InitializeForCurrentThread()`** 并继续处理该 Add；同时把 `Windows.UI.Input.InputSite.WindowClass` 纳入 `GetXamlHostWnds()` 与 `OnWindowCreated`，在输入指示宿主创建时就初始化其线程。无定时器、无轮询、无 teardown；诊断偶尔可见 `P1 LAZY INIT start/done`。
 - **微软拼音「拼」字对齐**：`SystemTray.AdaptiveTextBlock#LanguageInnerTextBlock > TextBlock#InnerTextBlock` 的 `TranslateTransform Y=1`，只影响「拼」，使其与「英/中」及相邻图标视觉基线一致。
 - **任务栏布局动画**：`p1Motion=1` 时通过 Composition GPU 时间线做 260ms 布局过渡；`p1Diagnostics=0` 时无额外日志开销。
 - **锚点导出**：Clock / ControlCenter 实时中心写入 `%TEMP%\p1-flyout-anchors.txt`，供 Flyout Anchor P1 使用。

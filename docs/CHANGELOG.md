@@ -2,9 +2,10 @@
 
 ## 2026-12-20 — 容器整理与最终版
 
-### Taskbar Layout P1 — settings v115 / source 0.1.5
+### Taskbar Layout P1 — settings v115 / source 0.2.0
 
-- **source 0.1.5 首轮再提前**：0.1.4 首轮在TAP初始化后2s，真实重启仍能肉眼看到短暂错位。0.1.5 首轮提前到0.8s，之后约1.5/3/6/12/24s兜底（共6次静默重扫，保留已应用样式，不黑闪）。部署后6轮标记完成、任务栏保持对齐。
+- **source 0.2.0 事件驱动初始化（替代全部定时兜底）**：根因是输入指示宿主 `Windows.UI.Input.InputSite.WindowClass` 的 XAML 树晚注册，来自未初始化 UI 线程的 Add 事件在 `OnVisualTreeChange` 被早退丢弃，且 `GetXamlHostWnds`/`OnWindowCreated` 未覆盖该窗口类。v0.2.0：未初始化线程收到 Add 时就地 `InitializeForCurrentThread()` 后继续处理（诊断写 `P1 LAZY INIT start/done`），并把 InputSite 窗口类加入早期初始化/枚举。删除 `P1ColdBootRefreshThread`、`P1ReapplyStylesQuietly` 与所有定时逻辑。部署验证：新 Explorer PID16496 后无任何 COLD-BOOT 定时标记，任务栏对齐、无黑闪。真实重启待下一次开机确认。
+- **source 0.1.5 首轮再提前（已废弃的定时兜底）**：0.1.4 首轮在TAP初始化后2s，真实重启仍能肉眼看到短暂错位。0.1.5 首轮提前到0.8s，之后约1.5/3/6/12/24s兜底（共6次静默重扫，保留已应用样式，不黑闪）。部署后6轮标记完成、任务栏保持对齐。
 - **source 0.1.4 提前静默自愈**：0.1.3 的静默重扫首轮在注入后约12s，虽无黑闪但错位仍持续约十余秒。0.1.4 让线程先等待 `g_initialized`（TAP 已初始化），随后累计约2s、5s、10s、18s、30s各执行一次 `P1ReapplyStylesQuietly()`（保留已应用样式，不 teardown）；开机后数秒内补齐晚到元素且无黑闪。部署后5轮 QUIET RESTYLE 标记完成，末次21:06:33，UIA保持对齐。
 - **source 0.1.3 静默自愈**：0.1.2 的定时刷新会先卸载全部样式再重建，真实开机虽能恢复但任务栏黑闪一下。0.1.3 改用重新 advise XAML watcher 的静默重扫（保留已应用样式与规则，不调用 UninitializeForCurrentThread），让完整树再次走幂等的 ApplyCustomizations 补齐晚到元素；线程仍由 Wh_ModInit 在约12s/30s触发，日志改为 `P1 COLD-BOOT QUIET RESTYLE start/done`。部署后两轮标记完成，任务栏保持对齐无 teardown。
 - **source 0.1.2 冷启动自愈修正**：0.1.1 的延时线程创建在 `Wh_ModAfterInit` 的 `initialize` 分支内；冷启动时任务栏窗口可能尚未创建，线程未启动（日志未更新可证）。0.1.2 改从 `Wh_ModInit` 无条件启动线程，注入后约12秒、30秒各调用一次 `Wh_ModSettingsChanged()`。部署验证标记在20:23:31/20:23:49出现，之后输入指示自动对齐（UIA x1111/1132，gap13/12）。

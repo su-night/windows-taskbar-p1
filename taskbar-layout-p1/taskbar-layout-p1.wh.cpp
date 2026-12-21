@@ -2,7 +2,7 @@
 // @id              taskbar-layout-p1
 // @name            Taskbar Layout P1 (experimental fork)
 // @description     Customize the taskbar with themes contributed by others or create your own
-// @version         0.1.5
+// @version         0.2.0
 // @author          DSH (fork of m417z Taskbar Styler)
 // @github          https://github.com/m417z
 // @twitter         https://twitter.com/m417z
@@ -11707,7 +11707,11 @@ winrt::weak_ref<wf::IInspectable> TryMakeWeak(wf::IInspectable const& object)
 #pragma endregion  // winrt_hpp
 
 
-namespace p1diag { void OnElementAdded(winrt::Windows::UI::Xaml::FrameworkElement const&); }
+namespace p1diag {
+void AppendFile(std::wstring const& line);
+void OnElementAdded(winrt::Windows::UI::Xaml::FrameworkElement const&);
+}
+void InitializeForCurrentThread();
 
 #pragma region visualtreewatcher_hpp
 
@@ -11901,8 +11905,20 @@ HRESULT VisualTreeWatcher::OnVisualTreeChange(ParentChildRelation relation, Visu
 
     if (!g_initializedForThread)
     {
-        Wh_Log(L"Not initialized for thread %u", GetCurrentThreadId());
-        return S_OK;
+        // On a cold boot a XAML tree can deliver mutations before this UI
+        // thread was initialized (for example the input-indicator host).
+        // Initialize it lazily and apply this very element, rather than
+        // dropping the event and relying on later retries.
+        Wh_Log(L"Initializing thread %u on demand for %s",
+               GetCurrentThreadId(), element.Type ? element.Type : L"");
+        p1diag::AppendFile(L"\nP1 LAZY INIT start thread=" +
+                           std::to_wstring(GetCurrentThreadId()) + L"\n");
+        InitializeForCurrentThread();
+        p1diag::AppendFile(L"P1 LAZY INIT done thread=" +
+                           std::to_wstring(GetCurrentThreadId()) + L"\n");
+        if (!g_initializedForThread) {
+            return S_OK;
+        }
     }
 
     // Caught here rather than by the handler below, so that the bookkeeping
@@ -22697,7 +22713,8 @@ void OnWindowCreated(HWND hWnd,
 
     if (bTextualClassName &&
         (_wcsicmp(lpClassName, L"XamlExplorerHostIslandWindow") == 0 ||
-         _wcsicmp(lpClassName, L"Shell_InputSwitchTopLevelWindow") == 0)) {
+         _wcsicmp(lpClassName, L"Shell_InputSwitchTopLevelWindow") == 0 ||
+         _wcsicmp(lpClassName, L"Windows.UI.Input.InputSite.WindowClass") == 0)) {
         Wh_Log(L"Initializing - Created XAML host window: %08X via %S",
                (DWORD)(ULONG_PTR)hWnd, funcName);
         InitializeForCurrentThread();
@@ -23013,8 +23030,8 @@ std::vector<HWND> GetXamlHostWnds() {
             }
 
             if (_wcsicmp(szClassName, L"XamlExplorerHostIslandWindow") == 0 ||
-                _wcsicmp(szClassName, L"Shell_InputSwitchTopLevelWindow") ==
-                    0) {
+                _wcsicmp(szClassName, L"Shell_InputSwitchTopLevelWindow") == 0 ||
+                _wcsicmp(szClassName, L"Windows.UI.Input.InputSite.WindowClass") == 0) {
                 param.hWnds->push_back(hWnd);
             }
 
@@ -23201,8 +23218,6 @@ void LoadSettings() {
     Wh_FreeStringSetting(xamlDiagnosticsHandling);
 }
 
-DWORD WINAPI P1ColdBootRefreshThread(LPVOID);
-
 BOOL Wh_ModInit() {
     Wh_Log(L">");
 
@@ -23254,14 +23269,6 @@ BOOL Wh_ModInit() {
 
     StartStatsTimer();
 
-    // P1 cold-start safety net: on a real boot Wh_ModAfterInit can run before
-    // the taskbar window exists, so schedule from Wh_ModInit instead. Two
-    // settled passes (about 12s and 30s after injection) style late IME buttons.
-    HANDLE hColdBootRefreshThread =
-        CreateThread(nullptr, 0, P1ColdBootRefreshThread, nullptr, 0, nullptr);
-    if (hColdBootRefreshThread) {
-        CloseHandle(hColdBootRefreshThread);
-    }
 
     return TRUE;
 }
@@ -23271,43 +23278,6 @@ BOOL Wh_ModInit() {
 // the shell time to finish starting, then run the normal settings-changed
 // reinitialization once so late elements receive the same styles.
 void Wh_ModSettingsChanged();
-// Re-advise the XAML diagnostic watcher without tearing down applied styles.
-// The new watcher enumerates the complete taskbar tree and ApplyCustomizations
-// is idempotent, so late IME/tray elements get their missing styles while the
-// already-styled taskbar never returns to the native dark background.
-void P1ReapplyStylesQuietly() {
-    auto unadvisedWatcher = UninitializeSettingsAndTap();
-    ReleaseUnadvisedVisualTreeWatcher(std::move(unadvisedWatcher));
-    InitializeSettingsAndTap();
-}
-
-DWORD WINAPI P1ColdBootRefreshThread(LPVOID) {
-    // Wh_ModAfterInit can run before the taskbar window exists on a cold boot.
-    // Starting this thread from Wh_ModInit guarantees a late restyle once the
-    // shell and third-party input indicator have finished registering.
-    // First wait for the taskbar TAP to be initialized (g_initialized). Then
-    // perform quiet, idempotent watcher re-advises early and again after the
-    // shell settles. These do not tear styles down, so there is no black flash.
-    for (int i = 0; i < 300 && !g_initialized.load(); i++) {
-        Sleep(100);
-    }
-    if (!g_initialized.load()) {
-        return 0;
-    }
-    // Cumulative delays after TAP initialization:
-    // ~0.8s, 1.5s, 3s, 6s, 12s, 24s. The first pass runs as soon as the
-    // initial TAP enumeration has settled, so the cold-boot transient is
-    // minimized; the later passes are safety nets for slower tray apps.
-    const DWORD kDelays[] = {800, 700, 1500, 3000, 6000, 12000};
-    for (DWORD delay : kDelays) {
-        Sleep(delay);
-        p1diag::AppendFile(L"\nP1 COLD-BOOT QUIET RESTYLE start\n");
-        P1ReapplyStylesQuietly();
-        p1diag::AppendFile(L"P1 COLD-BOOT QUIET RESTYLE done\n");
-    }
-    return 0;
-}
-
 void Wh_ModAfterInit() {
     Wh_Log(L">");
 
