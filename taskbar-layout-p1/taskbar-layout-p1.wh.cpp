@@ -2,7 +2,7 @@
 // @id              taskbar-layout-p1
 // @name            Taskbar Layout P1 (experimental fork)
 // @description     Customize the taskbar with themes contributed by others or create your own
-// @version         0.2.3
+// @version         0.2.10
 // @author          DSH (fork of m417z Taskbar Styler)
 // @github          https://github.com/m417z
 // @twitter         https://twitter.com/m417z
@@ -12353,6 +12353,7 @@ struct MotionState : std::enable_shared_from_this<MotionState> {
     winrt::weak_ref<FrameworkElement> mainStack;
     winrt::weak_ref<FrameworkElement> backgroundFill;
     winrt::event_token mainStackToken{};
+    winrt::event_token layoutUpdatedToken{};
     winrt::Windows::System::DispatcherQueue dispatcher{nullptr};
     winrt::Windows::System::DispatcherQueueTimer poll{nullptr};
     winrt::Windows::System::DispatcherQueueTimer kick{nullptr};
@@ -12369,6 +12370,12 @@ struct MotionState : std::enable_shared_from_this<MotionState> {
     wuc::Visual fillVisual{nullptr};
     wuc::Visual fadeVisual{nullptr};
     winrt::weak_ref<wux::Shapes::Rectangle> fillShape;
+    wux::Media::CompositeTransform xamlShrinkTransform{nullptr};
+    winrt::weak_ref<FrameworkElement> xamlShrinkHost;
+    wux::Media::Transform xamlShrinkOriginalTransform{nullptr};
+    double xamlShrinkRatio = 1.0;
+    double xamlShrinkDc = 0.0;
+    bool xamlShrinkActive = false;
     double fillBaseRadiusX = 0.0;
     double fillBaseRadiusY = 0.0;
     double fillScaleStartRatio = 1.0;
@@ -12402,7 +12409,9 @@ bool MotionReadRect(FrameworkElement const& e, FrameworkElement const& root, Mot
 }
 
 void AppendMotionLog(std::wstring const& text) {
-    if (g_settings.p1Diagnostics) AppendFile(L"MOTION " + text + L"\n");
+    if (!g_settings.p1Diagnostics) return;
+    wchar_t tb[48]; swprintf_s(tb, L" t=%llu ", static_cast<unsigned long long>(GetTickCount64()));
+    AppendFile(L"MOTION" + std::wstring(tb) + text + L"\n");
 }
 
 std::wstring MotionNumber(double v) {
@@ -12547,6 +12556,15 @@ void MotionStopAll(MotionState& state) {
         state.fillShape = nullptr;
         state.fillRadiusCompensated = false;
     }
+    if (state.xamlShrinkActive) {
+        if (auto host = state.xamlShrinkHost.get()) {
+            try { host.RenderTransform(state.xamlShrinkOriginalTransform); } catch (...) {}
+        }
+        state.xamlShrinkTransform = nullptr;
+        state.xamlShrinkHost = nullptr;
+        state.xamlShrinkOriginalTransform = nullptr;
+        state.xamlShrinkActive = false;
+    }
     if (state.fadeVisual) {
         try { state.fadeVisual.StopAnimation(L"Opacity"); } catch (...) {}
         // Prime stage sets Opacity(0) as a base value to hide the native final
@@ -12585,6 +12603,9 @@ void MotionStart(std::shared_ptr<MotionState> state) {
         if (auto tbLayout = state->taskbar.get()) {
             try { tbLayout.UpdateLayout(); } catch (...) {}
         }
+        // The preview XAML transform must be restored before measuring: TransformToVisual
+        // includes RenderTransform and would otherwise report the old rect as the new target.
+        MotionStopAll(*state);
         std::vector<MotionItem> now;
         MotionRect fillNow{};
         if (!MotionCapture(*state, now, fillNow)) return;
@@ -12664,54 +12685,70 @@ void MotionStart(std::shared_ptr<MotionState> state) {
             double dw = state->oldFill.w - fillNow.w;
             double dc = oldCenter - newCenter;
             if (std::fabs(dw) > 0.05 || std::fabs(dc) > 0.05) {
-                // Expanding: scale the fill itself down inside its final larger
-                // container. Contracting: scaling the fill above its final
-                // layout gets clipped by that container's bounds. Animate the
-                // enclosing Grid instead: it is a child of the full-width
-                // TaskbarBackground, so it can draw the wider old capsule
-                // centered, without any clipping. The fill's RadiusX is still
-                // counter-scaled below so the corners remain round.
-                FrameworkElement visualHost = fill;
-                if (!state->expanding) {
-                    visualHost = Media::VisualTreeHelper::GetParent(fill).try_as<FrameworkElement>();
-                    if (!visualHost) visualHost = fill;
-                }
-                auto visual = wuxh::ElementCompositionPreview::GetElementVisual(visualHost);
-                state->fillVisual = visual;
-                state->fillOriginalCenter = visual.CenterPoint();
-                visual.CenterPoint(wfn::float3{static_cast<float>(fillNow.w / 2.0), static_cast<float>(fillNow.h / 2.0), 0.0f});
-                auto finalOffset = visual.Offset();
-                auto finalScale = visual.Scale();
-                state->fillFinalOffset = finalOffset;
-                state->fillFinalScale = finalScale;
-                auto offsetAnim = comp.CreateVector3KeyFrameAnimation();
-                auto scaleAnim = comp.CreateVector3KeyFrameAnimation();
                 double oldRatio = state->oldFill.w / fillNow.w;
-                constexpr int steps = 12;
-                for (int i = 0; i <= steps; i++) {
-                    double t = static_cast<double>(i) / steps;
-                    double remain = MotionRemaining(t);
-                    offsetAnim.InsertKeyFrame(static_cast<float>(t), MotionOffsetAt(finalOffset, dc, 0.0, remain));
-                    wfn::float3 sc{static_cast<float>(1.0 + (oldRatio - 1.0) * remain), finalScale.y, finalScale.z};
-                    scaleAnim.InsertKeyFrame(static_cast<float>(t), sc);
+                if (!state->expanding) {
+                    // Shrink: animate the enclosing Grid's XAML RenderTransform
+                    // synchronously (the Composition path has 1-2 frames of
+                    // commit latency, which caused the visible snap-back bounce).
+                    // RadiusX is compensated on the same clock in MotionTickSoftware.
+                    auto host = Media::VisualTreeHelper::GetParent(fill).try_as<FrameworkElement>();
+                    if (!host) throw winrt::hresult_error(E_FAIL);
+                    auto transform = wux::Media::CompositeTransform();
+                    transform.CenterX(static_cast<float>(fillNow.w / 2.0));
+                    transform.CenterY(static_cast<float>(fillNow.h / 2.0));
+                    transform.ScaleX(static_cast<float>(oldRatio));
+                    transform.TranslateX(static_cast<float>(dc));
+                    state->xamlShrinkHost = host;
+                    state->xamlShrinkOriginalTransform = host.RenderTransform();
+                    state->xamlShrinkTransform = transform;
+                    state->xamlShrinkRatio = oldRatio;
+                    state->xamlShrinkDc = dc;
+                    state->xamlShrinkActive = true;
+                    host.RenderTransform(transform);
+                    if (auto shape = fill.try_as<wux::Shapes::Rectangle>()) {
+                        state->fillShape = shape;
+                        state->fillBaseRadiusX = shape.RadiusX();
+                        state->fillBaseRadiusY = shape.RadiusY();
+                        state->fillRadiusCompensated = true;
+                        try { shape.RadiusX(state->fillBaseRadiusX / oldRatio); } catch (...) {}
+                    }
+                    fillStarted = true;
+                } else {
+                    // Expand: scale the fill itself down inside its final larger
+                    // container. This stays inside layout bounds, so the GPU
+                    // path has no clipping and also has no first-frame issue.
+                    auto visual = wuxh::ElementCompositionPreview::GetElementVisual(fill);
+                    state->fillVisual = visual;
+                    state->fillOriginalCenter = visual.CenterPoint();
+                    visual.CenterPoint(wfn::float3{static_cast<float>(fillNow.w / 2.0), static_cast<float>(fillNow.h / 2.0), 0.0f});
+                    auto finalOffset = visual.Offset();
+                    auto finalScale = visual.Scale();
+                    state->fillFinalOffset = finalOffset;
+                    state->fillFinalScale = finalScale;
+                    auto offsetAnim = comp.CreateVector3KeyFrameAnimation();
+                    auto scaleAnim = comp.CreateVector3KeyFrameAnimation();
+                    constexpr int steps = 12;
+                    for (int i = 0; i <= steps; i++) {
+                        double t = static_cast<double>(i) / steps;
+                        double remain = MotionRemaining(t);
+                        offsetAnim.InsertKeyFrame(static_cast<float>(t), MotionOffsetAt(finalOffset, dc, 0.0, remain));
+                        wfn::float3 sc{static_cast<float>(1.0 + (oldRatio - 1.0) * remain), finalScale.y, finalScale.z};
+                        scaleAnim.InsertKeyFrame(static_cast<float>(t), sc);
+                    }
+                    offsetAnim.Duration(duration);
+                    scaleAnim.Duration(duration);
+                    visual.StartAnimation(L"Offset", offsetAnim);
+                    visual.StartAnimation(L"Scale", scaleAnim);
+                    state->fillScaleAnimated = true;
+                    if (auto shape = fill.try_as<wux::Shapes::Rectangle>()) {
+                        state->fillShape = shape;
+                        state->fillBaseRadiusX = shape.RadiusX();
+                        state->fillBaseRadiusY = shape.RadiusY();
+                        state->fillScaleStartRatio = oldRatio;
+                        state->fillRadiusCompensated = true;
+                    }
+                    fillStarted = true;
                 }
-                offsetAnim.Duration(duration);
-                scaleAnim.Duration(duration);
-                visual.StartAnimation(L"Offset", offsetAnim);
-                visual.StartAnimation(L"Scale", scaleAnim);
-                state->fillScaleAnimated = true;
-                // A non-uniform Scale distorts the rounded corners of the
-                // Rectangle into flatter ellipses. Counter-scale RadiusX on
-                // the same eased clock so the on-screen corner radius stays
-                // constant throughout the capsule width morph.
-                if (auto shape = fill.try_as<wux::Shapes::Rectangle>()) {
-                    state->fillShape = shape;
-                    state->fillBaseRadiusX = shape.RadiusX();
-                    state->fillBaseRadiusY = shape.RadiusY();
-                    state->fillScaleStartRatio = oldRatio;
-                    state->fillRadiusCompensated = true;
-                }
-                fillStarted = true;
             }
         }
         AppendMotionLog(L"START width=" + MotionNumber(state->lastWidth) + L" plan=" + std::to_wstring(state->plan.size()) +
@@ -12789,6 +12826,33 @@ void MotionTickSoftware(std::shared_ptr<MotionState> state) {
             try { shape.RadiusX(state->fillBaseRadiusX / sx); } catch (...) {}
         }
     }
+    if (state->xamlShrinkActive) {
+        double sx = 1.0 + (state->xamlShrinkRatio - 1.0) * remain;
+        if (sx < 0.01) sx = 0.01;
+        // Mutate the transform currently attached to the element: assigning a
+        // RenderTransform may detach/clone our original object, so updating a
+        // separately held reference would not invalidate that visual.
+        wux::Media::CompositeTransform tickTransform{nullptr};
+        if (auto host = state->xamlShrinkHost.get()) {
+            tickTransform = host.RenderTransform().try_as<wux::Media::CompositeTransform>();
+            if (tickTransform) {
+                try {
+                    tickTransform.ScaleX(static_cast<float>(sx));
+                    tickTransform.TranslateX(static_cast<float>(state->xamlShrinkDc * remain));
+                    // Re-assigning guarantees the XAML compositor sees the change
+                    // and invalidates the render; in-place mutation alone did not
+                    // refresh it on this WinUI version.
+                    host.RenderTransform(nullptr);
+                    host.RenderTransform(tickTransform);
+                } catch (...) {}
+            }
+        }
+        if (state->fillRadiusCompensated) {
+            if (auto shape = state->fillShape.get()) {
+                try { shape.RadiusX(state->fillBaseRadiusX / sx); } catch (...) {}
+            }
+        }
+    }
     if (t >= 1.0) { try { state->tick.Stop(); } catch (...) {} }
 }
 
@@ -12802,6 +12866,21 @@ void MotionAttachTaskbar(FrameworkElement const& taskbar) {
     std::weak_ptr<MotionState> weakRender = state;
     try {
         state->renderToken = winrt::Windows::UI::Xaml::Media::CompositionTarget::Rendering(
+            [weakRender](wf::IInspectable const&, wf::IInspectable const&) {
+                auto s = weakRender.lock();
+                if (!s || s->animating || !s->pendingStart) return;
+                s->pendingStart = false;
+                MotionStart(s);
+            });
+    } catch (...) {}
+    // SizeChanged only says that new geometry is pending; the Styler's own
+    // SizeChanged handlers have not propagated the capture changes yet. Run
+    // MotionStart on the first LayoutUpdated after that, which is still in the
+    // same layout turn before the frame is presented. Scheduling a dispatcher
+    // callback was one frame too late and exposed the new layout briefly,
+    // which read as a bounce when shrinking back.
+    try {
+        state->layoutUpdatedToken = taskbar.LayoutUpdated(
             [weakRender](wf::IInspectable const&, wf::IInspectable const&) {
                 auto s = weakRender.lock();
                 if (!s || s->animating || !s->pendingStart) return;
@@ -12847,6 +12926,54 @@ void MotionAttachTaskbar(FrameworkElement const& taskbar) {
     AppendMotionLog(L"ATTACH-TASKBAR");
 }
 
+// Contracting the capsule cannot use a Composition animation: its first
+// rendered frame arrives before any StartAnimation has committed. Drive it
+// with a synchronous XAML CompositeTransform instead. Starting in SizeChanged
+// (before the Styler propagates the new width) keeps the old capsule visible
+// and the software tick advances it on the same clock as the icon/translation
+// easing. The predicted width matches this theme's mic-stack geometry
+// (removing the 32-DIP stack narrows the capsule by 26 DIP).
+void MotionPrimeShrink(MotionState& state, double oldMainWidth, double newMainWidth) {
+    if (!state.baselineReady || state.animating || state.xamlShrinkActive || newMainWidth >= oldMainWidth) return;
+    auto fill = state.backgroundFill.get();
+    if (!fill || state.oldFill.w < 1.0) return;
+    double deltaMain = newMainWidth - oldMainWidth;
+    double predictedW = state.oldFill.w + deltaMain * (26.0 / 32.0);
+    if (predictedW < 1.0) return;
+    auto host = Media::VisualTreeHelper::GetParent(fill).try_as<FrameworkElement>();
+    if (!host) return;
+    try {
+        auto oldCenter = state.oldFill.x + state.oldFill.w / 2.0;
+        double predictedCenter = oldCenter + deltaMain * (2.0 / 32.0);
+        double sx = state.oldFill.w / predictedW;
+        auto transform = wux::Media::CompositeTransform();
+        transform.CenterX(static_cast<float>(predictedW / 2.0));
+        transform.CenterY(static_cast<float>(state.oldFill.h / 2.0));
+        transform.ScaleX(static_cast<float>(sx));
+        transform.TranslateX(static_cast<float>(oldCenter - predictedCenter));
+        state.xamlShrinkHost = host;
+        state.xamlShrinkOriginalTransform = host.RenderTransform();
+        state.xamlShrinkTransform = transform;
+        state.xamlShrinkRatio = sx;
+        state.xamlShrinkDc = oldCenter - predictedCenter;
+        state.xamlShrinkActive = true;
+        host.RenderTransform(transform);
+        if (auto shape = fill.try_as<wux::Shapes::Rectangle>()) {
+            state.fillShape = shape;
+            state.fillBaseRadiusX = shape.RadiusX();
+            state.fillBaseRadiusY = shape.RadiusY();
+            state.fillRadiusCompensated = true;
+            try { shape.RadiusX(state.fillBaseRadiusX / sx); } catch (...) {}
+        }
+    } catch (winrt::hresult_error const& ex) {
+        AppendMotionLog(L"PRIME-ERR hr=" + std::to_wstring(static_cast<unsigned>(ex.code())));
+        MotionStopAll(state);
+    } catch (...) {
+        AppendMotionLog(L"PRIME-ERR unknown");
+        MotionStopAll(state);
+    }
+}
+
 void MotionAttachMainStack(FrameworkElement const& stack) {
     if (!g_settings.p1Motion || g_motionStates.empty()) return;
     std::shared_ptr<MotionState> state;
@@ -12869,26 +12996,16 @@ void MotionAttachMainStack(FrameworkElement const& stack) {
             if (!st) return;
             double w = st.ActualWidth();
             if (std::fabs(w - s->lastWidth) < 0.05) return;
+            double oldMainWidth = s->lastWidth;
             s->expanding = w > s->lastWidth;
             s->lastWidth = w;
             AppendMotionLog(L"WIDTH " + MotionNumber(w) + L" ready=" + std::to_wstring(s->baselineReady ? 1 : 0));
             if (!s->baselineReady) return;
             if (s->animating) { s->pendingStart = true; return; }
-            // Let every SizeChanged handler (including the Styler propagation)
-            // finish, then run at High priority before the next render tick.
+            MotionPrimeShrink(*s, oldMainWidth, w);
             s->pendingStart = true;
-            auto dispatcher = s->dispatcher;
-            std::weak_ptr<MotionState> weakKick = s;
-            bool queued = false;
-            if (dispatcher) {
-                queued = dispatcher.TryEnqueue(winrt::Windows::System::DispatcherQueuePriority::High, [weakKick]() {
-                    auto sk = weakKick.lock();
-                    if (!sk || sk->animating || !sk->pendingStart) return;
-                    sk->pendingStart = false;
-                    MotionStart(sk);
-                });
-            }
-            if (!queued) { try { s->kick.Start(); } catch (...) {} }
+            // MotionStart runs from LayoutUpdated once the Styler has finished
+            // propagating the new width; the hold above covers any interim frame.
         });
     } catch (...) {}
     AppendMotionLog(L"ATTACH-MAINSTACK width=" + MotionNumber(state->lastWidth));

@@ -2,8 +2,9 @@
 
 ## 2026-12-20 — 容器整理与最终版
 
-### Taskbar Layout P1 — settings v115 / source 0.2.3
+### Taskbar Layout P1 — settings v115 / source 0.2.10
 
+- **source 0.2.10 消除收缩抖动/回弹**：v0.2.3 父容器 Composition 收缩动画首次提交晚1–2帧，先露中间布局→回弹旧宽→再缓动，两边像抖动。0.2.10：收缩改为同步 XAML `CompositeTransform` 驱动外层 Grid，8ms tick 同曲线更新 ScaleX/TranslateX 并补偿 RadiusX；`SizeChanged` 先用预测几何（改宽=ΔMainStack×26/32）装初始变换保持旧胶囊，`MotionStart` 先还原预览再测真实新几何，最后恢复原变换/半径。v0.2.4–0.2.9 为内部迭代（原位Start太早、LayoutUpdated仍晚、原生动画实验、Composition prime不生效）未单独发布。高帧率实测变宽GPU平滑；变窄帧边界112→…→123 / 764→…→749 单调平滑、无回弹，圆角全程完整，稳定态正常；p1Diagnostics恢复0、p1Motion=1。
 - **source 0.2.3 双向平滑动画**：0.2.2 变窄直接snap导致方向不对称。0.2.3 收缩时不再缩放 BackgroundFill，而是缩放其父级 Grid（位于全宽 TaskbarBackground 内，可画出旧宽胶囊而不被最终容器裁切），仍然反向补偿 fill.RadiusX。已用关闭 Notepad 任务栏按钮触发真实收缩并高帧率抓帧：收缩帧约0.90–1.50s 连续变化，左右圆角全程完整、无裁剪直边，变宽/变窄都有260ms缓动。
 - **source 0.2.2 收缩不裁剪**：v0.2.1 圆角已保持圆形，但收缩时旧外框比最终布局宽，background-fill 的 Composition Scale 超出最终容器边界而被裁出直边。v0.2.2 只在扩张时缩放背景（在最终更大容器内不越界）；收缩时背景立即采用最终宽度，仅内容/图标继续平滑归位，消除裁剪感。部署后0.2.2启用、状态正常。
 - **source 0.2.1 胶囊圆角保持**：p1Motion 对 BackgroundFill 横向 Scale 动画会让圆角随宽度变形（触发/关闭麦克风时胶囊变长、圆角被拉平）。新增反向 RadiusX 补偿：保存原始 RadiusX/Y 与 oldRatio，8ms tick 中按同一缓动设置 `RadiusX = baseRadiusX / scaleX`，MotionStopAll 恢复。高帧率实测触发麦克风动画：起止同宽不同圆角轮廓一致，圆角保持正圆；撤销/等待结束状态正常。

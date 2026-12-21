@@ -76,7 +76,7 @@ cond = (InactiveStackW < 1 ? 1 : 0)
 
 **胶囊圆角保持（v0.2.1）**：背景 `Rectangle#BackgroundFill` 平时由 `RadiusX=RadiusY=10` 构成圆角；宽度变化时 p1Motion 用 `visual.Scale` 横向非等比缩放来动画宽度，会同时把水平方向圆角半径压/拉成不同比例（麦克风出现时胶囊拉长，圆角变扁/像被拉直）。修复：记录原始 `RadiusX/RadiusY` 与起始宽度比 `oldRatio=oldW/newW`，在 8ms 软件 tick 中按同一条 ease-out cubic 计算 `scaleX = 1 + (oldRatio-1)*remain`，实时设置 `RadiusX = baseRadiusX / scaleX`；`MotionStopAll` 恢复原始半径。这样屏幕空间水平半径恒等于原始值，垂直半径由 ScaleY=1 保持不变，圆角始终为正圆。
 
-**双向平滑收缩（v0.2.3）**：扩张阶段缩放 `BackgroundFill` 自身（final 更大，缩到旧宽不越界）；收缩阶段若仍缩放 fill，oldRatio>1 会让 visual 宽于最终 Grid 而被边界裁出直边（v0.2.1 的裁剪感）。v0.2.2 曾直接跳过收缩动画，手感不对称。v0.2.3 在收缩时改缩放 `BackgroundFill` 的父级 Grid：该 Grid 是宽度 2560 的 `TaskbarBackground` 的子级，可把较宽的旧胶囊居中绘制而不被裁；`fill.RadiusX` 仍按同一个总 scaleX 反向补偿（`baseRadiusX / sx`），`MotionStopAll` 恢复。这样变宽/变窄都走 260ms 同一缓动，外框圆角完整无裁剪。
+**双向平滑（v0.2.10）**：变宽继续用 GPU Composition（`BackgroundFill` 缩放，最终容器更大，不裁切）；变窄改用**同步 XAML `CompositeTransform`** 驱动 `BackgroundFill` 的父级 Grid，在既有 8ms 软件 tick 中按同一 `MotionRemaining(t)` 更新 `ScaleX = 1+(oldRatio-1)*remain`、`TranslateX = dc*remain`，同时 `fill.RadiusX = baseRadiusX / scaleX`。v0.2.3 的父容器 Composition 动画因首帧提交延迟1–2帧，会先显示新布局（宽约缩到半程）再回弹到旧宽，再缓动，形成两边抖动/回弹；XAML Transform 在同帧生效可消除它。`SizeChanged` 时先按本主题麦克风栈几何（旧宽 + ΔMainStack×26/32，中心偏移 Δ×2/32）装好初始 Transform，使新布局首个可见帧仍是完整旧胶囊；`MotionStart` 在测量前先 `MotionStopAll` 还原预览（避免 `TransformToVisual` 把预览矩形当成新目标），测量实际新宽后再装精确 Transform。每 tick 重新赋值 `host.RenderTransform(transform)` 强制 WinUI 失效重绘；`MotionStopAll`/`MotionFinish` 恢复原 RenderTransform 与 RadiusX。
 
 ### 1.8 局限
 
